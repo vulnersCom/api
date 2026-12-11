@@ -46,7 +46,7 @@ Key entry points:
 
 | Namespace | What it does | Common methods |
 |---|---|---|
-| `v.search` | search & fetch documents | `query`, `iter_query`, `get_bulletin`, `get_multiple_bulletins` |
+| `v.search` | search & fetch documents; resolve raw software strings to CPE | `query`, `iter_query`, `get_bulletin`, `get_multiple_bulletins`, `match`, `construct` |
 | `v.documents` | document-centric lookups | `get`, `get_many`, `references`, `history` |
 | `v.audit` | vulnerability assessment | `software`, `host`, `linux_audit`, `library_audit`, `sbom_audit`, `cve_audit`, `kb_audit`, `win_audit`, `smart` |
 | `v.archive` | bulk dataset download | `fetch_collection`, `iter_collection` (stream), `fetch_collection_update` |
@@ -66,7 +66,8 @@ Notes for agents:
 - **Errors:** everything raises a subclass of `VulnersError` (`RateLimitError` carries
   `.retry_after`; `APIStatusError` carries `.status_code` / `.error_code` / `.message`). The
   API key is redacted from error payloads.
-- **`audit.smart` is billed per submitted string** — keep batches small.
+- **`audit.smart`, `search.match` and `search.construct` are billed per submitted string** —
+  keep batches small.
 - The legacy **v3** API (`VulnersApi`) still works unchanged; new agent code should use v4.
 
 Full docs: build the site with `mkdocs build` (source under `documentation/`), or read

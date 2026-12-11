@@ -13,6 +13,14 @@ the commit log. Only the v3 series is covered in detail.
 
 ### Added
 
+- `search.match(queries)` and `search.construct(queries)` (sync and async) wrap the new
+  `POST /api/v4/search/match` and `POST /api/v4/search/construct` endpoints. `match` resolves
+  raw software strings such as `"nginx 1.18.0"` to a version-agnostic CPE plus package URLs;
+  `construct` builds a full CPE with the version, update, edition and platform parsed out of the
+  string. Both return one entry per string, in request order, and are **billed one credit per
+  submitted string**, so the batch size (1–64 and 1–10) and each string's length (1–512
+  characters after trimming) are checked before anything is sent.
+
 - The bulletin data model is resampled against the live API: **293 collections across 19
   families**, up from 238 across 18. Newly modelled and documented sources include `rapid7`
   (~420k documents), `mend`, `kittysploit`, `acronis`, and a new `cvd` family for

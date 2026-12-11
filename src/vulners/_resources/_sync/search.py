@@ -34,10 +34,39 @@ _LOOKUP_SPEC = RequestSpec(
     "POST", "/api/v3/search/id/", body_mode="json", unwrap=("data",), idempotent=True
 )
 _COLLECTIONS_SPEC = RequestSpec("GET", "/api/v4/search/collections", unwrap=("result",))
+# Billed per submitted string, so neither is marked idempotent: a 409 or 5xx, which the
+# server may have processed, is not replayed behind the caller's back.
+_MATCH_SPEC = RequestSpec("POST", "/api/v4/search/match", body_mode="json", unwrap=("result",))
+_CONSTRUCT_SPEC = RequestSpec(
+    "POST", "/api/v4/search/construct", body_mode="json", unwrap=("result",)
+)
+_MATCH_MAX_ITEMS = 64
+_CONSTRUCT_MAX_ITEMS = 10
+_QUERY_MAX_LEN = 512
 
 # A bare CVE id used as a search query must be phrase-quoted, or Lucene
 # tokenizes it ("CVE", "2021", "44228") and matches far too much.
 _BARE_CVE_RE = re.compile(r"^CVE-\d{4}-\d+$", re.IGNORECASE)
+
+
+def _billed_queries(queries: Sequence[str], max_items: int) -> list[str]:
+    """Check a matcher batch before it is sent and billed.
+
+    The server trims each string and then wants 1..512 characters, so the length is
+    counted the same way; the strings themselves go out as given.
+    """
+    items = list(queries)
+    if not 1 <= len(items) <= max_items:
+        raise ValueError(
+            f"queries must have between 1 and {max_items} entries "
+            f"(got {len(items)}); billing is per submitted string."
+        )
+    for item in items:
+        if not 1 <= len(item.strip()) <= _QUERY_MAX_LEN:
+            raise ValueError(
+                f"each query must be 1 to {_QUERY_MAX_LEN} characters after trimming whitespace"
+            )
+    return items
 
 
 def exploit_search_query(query: str, *, lucene: bool = False) -> str:
@@ -355,6 +384,66 @@ class Search(_base.BaseResource):
         self._set(body, "vendor", vendor)
         self._set(body, "size", size)
         return self._request(_SEARCH_CPE, body=body, timeout=timeout)
+
+    def match(
+        self,
+        queries: Sequence[str],
+        *,
+        timeout: float | httpx.Timeout | NotGiven = not_given,
+    ) -> list[dict[str, Any]]:
+        """Resolve raw software strings to a version-agnostic CPE and package URLs.
+
+        One entry per input string, in request order:
+        ``{"query", "cpe", "purls", "purl_mirrors", "confidence": {"cpe"}}``. ``cpe`` is
+        a CPE 2.3 with ``*`` as the version, or ``""`` when nothing matched; each PURL
+        is ``{"purl", "confidence"}``.
+
+        Note:
+            **Billing is one credit per submitted string**, matched or not. A request
+            that fails is not charged.
+
+        Args:
+            queries: 1..64 strings, each 1..512 characters after trimming whitespace.
+                The service may run with a lower limit; a larger batch then gets
+                ``400`` naming the current maximum.
+
+        Raises:
+            ValueError: ``queries`` is empty, has more than 64 entries, or an entry is
+                blank or longer than 512 characters.
+        """
+        body = {"queries": _billed_queries(queries, _MATCH_MAX_ITEMS)}
+        return self._request(_MATCH_SPEC, body=body, timeout=timeout)
+
+    def construct(
+        self,
+        queries: Sequence[str],
+        *,
+        timeout: float | httpx.Timeout | NotGiven = not_given,
+    ) -> list[dict[str, Any]]:
+        """Build a full CPE, with the version taken from each raw software string.
+
+        One entry per input string, in request order: ``{"query", "cpe", "purls",
+        "purl_mirrors", "constructed_purls", "slots", "confidence": {"cpe",
+        "construct"}}``. ``cpe`` is a CPE 2.3 with version (``""`` when nothing was
+        built); ``slots`` holds the fields parsed from the string - ``version``,
+        ``update``, ``sw_edition``, ``target_sw``, ``target_hw``, ``distro``, ``arch``
+        - with ``""`` for each one absent.
+
+        Note:
+            **Billing is one credit per submitted string**, built or not. A request
+            that fails is not charged.
+
+        Args:
+            queries: 1..10 strings, each 1..512 characters after trimming whitespace.
+                The service may run with a lower limit; a larger batch then gets
+                ``400`` naming the current maximum.
+
+        Raises:
+            ValueError: ``queries`` is empty, has more than 10 entries, or an entry is
+                blank or longer than 512 characters.
+        """
+        body = {"queries": _billed_queries(queries, _CONSTRUCT_MAX_ITEMS)}
+        return self._request(_CONSTRUCT_SPEC, body=body, timeout=timeout)
 
     def web_vulns(
         self,

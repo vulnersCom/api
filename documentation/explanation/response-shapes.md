@@ -122,6 +122,27 @@ The sync cursor and counters for a collection/family — feed `cursor` back as `
 ["id:\"NMAP:SSL-HEARTBLEED.NSE\"", "heartbleed", "Heartbleed"]
 ```
 
+## Matching (`search.match`, `search.construct`)
+
+```json
+// search.match(["nginx 1.18.0"])  -> one entry per string, in request order
+[{"query": "nginx 1.18.0",
+  "cpe": "cpe:2.3:a:f5:nginx:*:*:*:*:*:*:*:*",
+  "purls": [{"purl": "pkg:deb/debian/nginx", "confidence": 0.8014}],
+  "purl_mirrors": [],
+  "confidence": {"cpe": 0.9822}}]
+
+// search.construct(["Microsoft Exchange Server 2019 CU12"])
+[{"query": "Microsoft Exchange Server 2019 CU12",
+  "cpe": "cpe:2.3:a:microsoft:exchange_server:2019:cu12:*:*:*:*:*:*",
+  "purls": [], "purl_mirrors": [], "constructed_purls": [],
+  "slots": {"version": "2019", "update": "cu12", "sw_edition": "", "target_sw": "",
+            "target_hw": "", "distro": "", "arch": ""},
+  "confidence": {"cpe": 0.9822, "construct": 0.9822}}]
+```
+
+`cpe` is `""` when nothing matched (`match`) or nothing was built (`construct`).
+
 ## Subscriptions
 
 `subscriptions_email.list/add/edit` return a **list** of email-subscription records:

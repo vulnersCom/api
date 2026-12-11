@@ -11,6 +11,8 @@ the commit log. Only the v3 series is covered in detail.
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-11
+
 ### Added
 
 - `search.match(queries)` and `search.construct(queries)` (sync and async) wrap the new

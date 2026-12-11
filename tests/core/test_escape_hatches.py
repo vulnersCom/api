@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import respx
 
 from vulners._client import AsyncVulners, Vulners
@@ -14,7 +14,7 @@ BASE = "https://vulners.com"
 
 def _json(payload: object) -> httpx.Response:
     return httpx.Response(
-        200, content=orjson.dumps(payload), headers={"content-type": "application/json"}
+        200, content=meteorjson.dumps(payload), headers={"content-type": "application/json"}
     )
 
 
@@ -37,7 +37,7 @@ class TestSyncEscapeHatches:
             out = v.post("/custom/echo", json={"q": "test"}, params={"x": "1"})
         assert out == {"ok": True}
         req = route.calls.last.request
-        assert orjson.loads(req.content) == {"q": "test"}
+        assert meteorjson.loads(req.content) == {"q": "test"}
         assert req.url.params["x"] == "1"
 
     @respx.mock
@@ -46,7 +46,7 @@ class TestSyncEscapeHatches:
         with Vulners(KEY) as v:
             out = v.put("/custom/item", json={"name": "x"})
         assert out == {"updated": 1}
-        assert orjson.loads(route.calls.last.request.content) == {"name": "x"}
+        assert meteorjson.loads(route.calls.last.request.content) == {"name": "x"}
 
     @respx.mock
     def test_delete_with_params(self):
@@ -73,7 +73,7 @@ class TestAsyncEscapeHatches:
         async with AsyncVulners(KEY) as v:
             out = await v.post("/custom/echo", json={"q": "t"})
         assert out == {"ok": True}
-        assert orjson.loads(route.calls.last.request.content) == {"q": "t"}
+        assert meteorjson.loads(route.calls.last.request.content) == {"q": "t"}
 
     @respx.mock
     async def test_put(self):

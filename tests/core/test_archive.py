@@ -8,7 +8,7 @@ import zipfile
 from datetime import datetime, timezone
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -22,7 +22,7 @@ BASE = "https://vulners.com"
 
 
 def _gzip_json(payload: object) -> httpx.Response:
-    body = gzip.compress(orjson.dumps(payload))
+    body = gzip.compress(meteorjson.dumps(payload))
     return httpx.Response(
         200, content=body, headers={"content-type": "application/x-gzip-compressed"}
     )
@@ -32,7 +32,7 @@ def _zip_json(payload: object, name: str = "distributive.json") -> httpx.Respons
     """A single-member zip carrying ``payload`` as JSON — the distributive wire."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(name, orjson.dumps(payload))
+        archive.writestr(name, meteorjson.dumps(payload))
     return httpx.Response(
         200, content=buf.getvalue(), headers={"content-type": "application/zip"}
     )
@@ -100,7 +100,7 @@ class TestDownloadCollection:
 
     @respx.mock
     def test_sync_writes_raw_bytes(self, tmp_path):
-        raw = gzip.compress(orjson.dumps([{"id": "CVE-1"}] * 50))
+        raw = gzip.compress(meteorjson.dumps([{"id": "CVE-1"}] * 50))
         route = respx.get(f"{BASE}/api/v4/archive/collection").mock(
             return_value=httpx.Response(
                 200, content=raw, headers={"content-type": "application/x-gzip-compressed"}
@@ -115,7 +115,7 @@ class TestDownloadCollection:
 
     @respx.mock
     def test_sync_update_from_uses_update_endpoint(self, tmp_path):
-        raw = gzip.compress(orjson.dumps([]))
+        raw = gzip.compress(meteorjson.dumps([]))
         route = respx.get(f"{BASE}/api/v4/archive/collection-update").mock(
             return_value=httpx.Response(
                 200, content=raw, headers={"content-type": "application/x-gzip-compressed"}
@@ -133,7 +133,7 @@ class TestDownloadCollection:
 
     @respx.mock
     async def test_async_writes_raw_bytes(self, tmp_path):
-        raw = gzip.compress(orjson.dumps([{"id": "CVE-9"}]))
+        raw = gzip.compress(meteorjson.dumps([{"id": "CVE-9"}]))
         respx.get(f"{BASE}/api/v4/archive/collection").mock(
             return_value=httpx.Response(
                 200, content=raw, headers={"content-type": "application/x-gzip-compressed"}
@@ -147,7 +147,7 @@ class TestDownloadCollection:
 
     @respx.mock
     async def test_async_update_from_uses_update_endpoint(self, tmp_path):
-        raw = gzip.compress(orjson.dumps([]))
+        raw = gzip.compress(meteorjson.dumps([]))
         route = respx.get(f"{BASE}/api/v4/archive/collection-update").mock(
             return_value=httpx.Response(
                 200, content=raw, headers={"content-type": "application/x-gzip-compressed"}
@@ -178,7 +178,7 @@ class TestArchiveFamilyAndState:
     def test_collection_state_unwraps_result(self):
         route = respx.get(f"{BASE}/api/v4/archive/collection-state").mock(
             return_value=httpx.Response(
-                200, content=orjson.dumps({"result": {"cursor": "2026-01-01T00:00:00Z"}})
+                200, content=meteorjson.dumps({"result": {"cursor": "2026-01-01T00:00:00Z"}})
             )
         )
         with Vulners(KEY) as client:
@@ -211,7 +211,9 @@ class TestArchiveFamilyAndState:
     @respx.mock
     def test_family_state_unwraps_result(self):
         route = respx.get(f"{BASE}/api/v4/archive/family-state").mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": {"total_docs": 7}}))
+            return_value=httpx.Response(
+                200, content=meteorjson.dumps({"result": {"total_docs": 7}})
+            )
         )
         with Vulners(KEY) as client:
             assert client.archive.family_state("exploit") == {"total_docs": 7}
@@ -226,7 +228,7 @@ class TestArchiveFamilyAndState:
 # exactly that fault through a bring-your-own transport and assert the billable
 # leg is hit once, matching the streaming path's pre-first-byte-only retry.
 _GCS = "https://storage.googleapis.com/vulners-archive/cve.json.gz?sig=deadbeef"
-_ARCHIVE_BODY = gzip.compress(orjson.dumps([{"id": "CVE-1"}]))
+_ARCHIVE_BODY = gzip.compress(meteorjson.dumps([{"id": "CVE-1"}]))
 
 
 class _FaultyBody(httpx.SyncByteStream):

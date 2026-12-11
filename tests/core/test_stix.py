@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import respx
 
 from vulners._client import AsyncVulners, Vulners
@@ -16,7 +16,9 @@ class TestStixWire:
     @respx.mock
     def test_bundle_object_result(self):
         route = respx.get(URL).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": {"type": "bundle"}}))
+            return_value=httpx.Response(
+                200, content=meteorjson.dumps({"result": {"type": "bundle"}})
+            )
         )
         with Vulners(KEY) as client:
             out = client.stix.make_bundle_by_id("CVE-2099-1", opencti_id="octi-1")
@@ -28,9 +30,9 @@ class TestStixWire:
     @respx.mock
     def test_bundle_result_as_json_string_is_parsed(self):
         # The server sometimes double-encodes result as a JSON string.
-        inner = orjson.dumps({"type": "bundle", "id": "b--1"}).decode()
+        inner = meteorjson.dumps({"type": "bundle", "id": "b--1"}).decode()
         respx.get(URL).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": inner}))
+            return_value=httpx.Response(200, content=meteorjson.dumps({"result": inner}))
         )
         with Vulners(KEY) as client:
             out = client.stix.make_bundle_by_id("CVE-2099-1")
@@ -44,7 +46,7 @@ class TestStixWire:
 
         inner = json.dumps({"big": 2**80, "inf": float("inf")})
         respx.get(URL).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": inner}))
+            return_value=httpx.Response(200, content=meteorjson.dumps({"result": inner}))
         )
         with Vulners(KEY) as client:
             out = client.stix.make_bundle_by_id("CVE-2099-1")
@@ -54,7 +56,7 @@ class TestStixWire:
     @respx.mock
     def test_bundle_non_json_string_result_returned_as_is(self):
         respx.get(URL).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": "not-json"}))
+            return_value=httpx.Response(200, content=meteorjson.dumps({"result": "not-json"}))
         )
         with Vulners(KEY) as client:
             assert client.stix.make_bundle_by_id("CVE-2099-1") == "not-json"
@@ -62,7 +64,7 @@ class TestStixWire:
     @respx.mock
     def test_opencti_id_omitted_when_none(self):
         route = respx.get(URL).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": {}}))
+            return_value=httpx.Response(200, content=meteorjson.dumps({"result": {}}))
         )
         with Vulners(KEY) as client:
             client.stix.make_bundle_by_id("CVE-2099-1")
@@ -72,9 +74,9 @@ class TestStixWire:
 class TestStixAsync:
     @respx.mock
     async def test_bundle_async_string_result(self):
-        inner = orjson.dumps({"type": "bundle"}).decode()
+        inner = meteorjson.dumps({"type": "bundle"}).decode()
         respx.get(URL).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": inner}))
+            return_value=httpx.Response(200, content=meteorjson.dumps({"result": inner}))
         )
         async with AsyncVulners(KEY) as client:
             assert await client.stix.make_bundle_by_id("CVE-1") == {"type": "bundle"}
@@ -84,7 +86,9 @@ class TestStixBundleAlias:
     @respx.mock
     def test_bundle_delegates_to_make_bundle_by_id(self):
         route = respx.get(URL).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": {"type": "bundle"}}))
+            return_value=httpx.Response(
+                200, content=meteorjson.dumps({"result": {"type": "bundle"}})
+            )
         )
         with Vulners(KEY) as client:
             assert client.stix.bundle("CVE-2099-1", opencti_id="octi-2") == {"type": "bundle"}
@@ -95,7 +99,9 @@ class TestStixBundleAlias:
     @respx.mock
     async def test_bundle_alias_async(self):
         route = respx.get(URL).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": {"type": "bundle"}}))
+            return_value=httpx.Response(
+                200, content=meteorjson.dumps({"result": {"type": "bundle"}})
+            )
         )
         async with AsyncVulners(KEY) as client:
             assert await client.stix.bundle("CVE-2099-2") == {"type": "bundle"}

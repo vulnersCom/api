@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-import orjson
+import meteorjson
 
 import vulners
 from vulners.base import VulnersApiTransport
@@ -37,7 +37,7 @@ KEY = "SYNTHETIC-TEST-KEY-0000000000"
 GOLDEN = Path(__file__).parent / "golden" / "wire.json"
 
 # A synthetic SBOM file for the multipart sbom_audit call (created on demand).
-_SBOM_JSON = orjson.dumps({"spdxVersion": "SPDX-2.3", "name": "synthetic", "packages": []})
+_SBOM_JSON = meteorjson.dumps({"spdxVersion": "SPDX-2.3", "name": "synthetic", "packages": []})
 
 
 def _sbom_path() -> Path:
@@ -165,7 +165,7 @@ class _Recorder:
         self.requests.append(request)
         return httpx.Response(
             200,
-            content=orjson.dumps({"result": "OK", "data": {}}),
+            content=meteorjson.dumps({"result": "OK", "data": {}}),
             headers={"content-type": "application/json"},
         )
 

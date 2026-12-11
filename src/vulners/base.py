@@ -22,7 +22,9 @@ from typing import Any, Callable, ClassVar, Literal, Mapping
 from urllib.parse import parse_qsl, quote, urlencode
 
 import httpx
-import orjson
+# meteorjson: Trail of Bits fork of orjson (same API). Bound as `orjson` because
+# `vulners.base.orjson` is part of the recorded v3 public surface.
+import meteorjson as orjson
 
 # Rebuild a request body stream after scrubbing the credential out of it (see
 # VulnersApiTransport._scrub_credential). Guarded: if this httpx internal moves,
@@ -568,7 +570,7 @@ class VulnersApiBase:
         elif method in ("GET", "DELETE"):
             kwargs = {"params": params}
         else:
-            # orjson only encodes 64-bit-range ints; fall back to httpx json for
+            # meteorjson only encodes 64-bit-range ints; fall back to httpx json for
             # anything it can't encode.
             try:
                 body = orjson.dumps(params)

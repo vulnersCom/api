@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import respx
 
 from vulners._client import AsyncVulners, Vulners
@@ -14,7 +14,7 @@ URL = "https://vulners.com/api/v3/reports/vulnsreport"
 
 def _report(payload: object) -> httpx.Response:
     return httpx.Response(
-        200, content=orjson.dumps({"result": "OK", "data": {"report": payload}})
+        200, content=meteorjson.dumps({"result": "OK", "data": {"report": payload}})
     )
 
 
@@ -33,7 +33,7 @@ class TestReportWire:
             for reporttype, method in cases.items():
                 out = method(limit=5, offset=10, filter={"OS": "Centos"}, sort="-severity")
                 assert out == [{"id": 1}]
-                assert orjson.loads(route.calls.last.request.content) == {
+                assert meteorjson.loads(route.calls.last.request.content) == {
                     "reporttype": reporttype,
                     "skip": 10,
                     "size": 5,
@@ -46,7 +46,7 @@ class TestReportWire:
         route = respx.post(URL).mock(return_value=_report([]))
         with Vulners(KEY) as client:
             client.report.vulns_summary()
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "reporttype": "vulnssummary",
             "skip": 0,
             "size": 30,
@@ -72,7 +72,7 @@ class TestReportVulnInfoAndAlias:
                 "10.0.0.1", "CVE-2021-44228", limit=5, offset=1, filter={"OS": "x"}, sort="-s"
             )
         assert out == [{"id": 3}]
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "reporttype": "vulninfo",
             "ipaddress": "10.0.0.1",
             "bulletinID": "CVE-2021-44228",
@@ -88,7 +88,7 @@ class TestReportVulnInfoAndAlias:
         with Vulners(KEY) as client:
             assert client.reports is client.report
             client.reports.vuln_info("10.0.0.1", "CVE-2021-44228")
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["filter"] == {}
         assert body["size"] == 30
 
@@ -99,7 +99,7 @@ class TestReportVulnInfoAndAlias:
             assert client.reports is client.report
             out = await client.reports.vuln_info("10.0.0.2", "CVE-2020-1")
         assert out == [{"id": 4}]
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["reporttype"] == "vulninfo"
         assert body["ipaddress"] == "10.0.0.2"
         assert body["bulletinID"] == "CVE-2020-1"

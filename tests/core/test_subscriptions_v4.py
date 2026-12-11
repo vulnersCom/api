@@ -8,7 +8,7 @@ the v3 email subscriptions moved to ``client.subscriptions_email``.
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -29,7 +29,7 @@ DEFAULT_FIELDS = [
 
 
 def _v4(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": payload}))
 
 
 class TestSubscriptionsRename:
@@ -96,7 +96,7 @@ class TestSubscriptionsV4Wire:
             client.subscriptions.create(
                 name="n", query={"type": "software"}, delivery={"type": "webhook"}
             )
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "name": "n",
             "query": {"type": "software"},
             "delivery": {"type": "webhook"},
@@ -123,7 +123,7 @@ class TestSubscriptionsV4Wire:
             client.subscriptions.create(
                 name="n", query=query, delivery=delivery, bulletin_fields=["title"]
             )
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["query"] == {"type": "query", "query": "type:cve"}
         assert body["delivery"]["type"] == "webhook"
         assert body["bulletin_fields"] == ["title"]
@@ -135,7 +135,7 @@ class TestSubscriptionsV4Wire:
         route = respx.put(f"{BASE}/update/").mock(return_value=_v4({"id": "s1"}))
         with Vulners(KEY) as client:
             client.subscriptions.update("s1", name="x")
-        assert orjson.loads(route.calls.last.request.content) == {"id": "s1", "name": "x"}
+        assert meteorjson.loads(route.calls.last.request.content) == {"id": "s1", "name": "x"}
 
     @respx.mock
     def test_update_all_fields(self):
@@ -152,7 +152,7 @@ class TestSubscriptionsV4Wire:
                 timestamp_source="published",
                 send_empty_result=True,
             )
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "id": "s1",
             "name": "n",
             "query": {"type": "software"},
@@ -185,7 +185,7 @@ class TestSubscriptionsV4Async:
         route = respx.put(f"{BASE}/update/").mock(return_value=_v4({"id": "s1"}))
         async with AsyncVulners(KEY) as client:
             await client.subscriptions.update("s1", is_active=False)
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "id": "s1",
             "is_active": False,
         }

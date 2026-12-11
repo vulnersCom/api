@@ -10,7 +10,7 @@ Rules (the live database is dynamic, so tests pin structure, not data):
 
 from __future__ import annotations
 
-import orjson
+import meteorjson
 import pytest
 
 from vulners.base import ResultSet
@@ -25,7 +25,7 @@ def test_v3_success_envelope_shape(live_api):
     assert resp.status_code == 200
     # exact media type, no charset (server fact, pinned)
     assert resp.headers.get("content-type") == "application/json"
-    body = orjson.loads(resp.content)
+    body = meteorjson.loads(resp.content)
     assert isinstance(body, dict) is True
     assert set(body) >= {"result", "data"}
     assert body.get("result") == "OK"
@@ -42,7 +42,7 @@ def test_v3_error_arrives_in_http_200_with_error_code(live_api):
     )
     assert resp.status_code == 200
     assert resp.headers.get("content-type") == "application/json"
-    body = orjson.loads(resp.content)
+    body = meteorjson.loads(resp.content)
     assert isinstance(body, dict) is True
     assert body.get("result") == "error"
     data = body.get("data")
@@ -58,7 +58,7 @@ def test_v4_validation_error_is_http_400_with_errors_list(live_api):
     )
     assert resp.status_code == 400
     assert resp.headers.get("content-type") == "application/json"
-    body = orjson.loads(resp.content)
+    body = meteorjson.loads(resp.content)
     assert isinstance(body, dict) is True
     errors = body.get("errors")
     assert isinstance(errors, list) is True

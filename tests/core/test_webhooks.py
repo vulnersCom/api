@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import respx
 
 from vulners._client import AsyncVulners, Vulners
@@ -13,7 +13,7 @@ BASE = "https://vulners.com/api/v3/subscriptions"
 
 
 def _v3(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 class TestWebhooksWire:
@@ -32,14 +32,17 @@ class TestWebhooksWire:
         route = respx.post(f"{BASE}/addWebhookSubscription/").mock(return_value=_v3({"id": "w1"}))
         with Vulners(KEY) as client:
             client.webhooks.add("ssh")
-        assert orjson.loads(route.calls.last.request.content) == {"query": "ssh", "apiKey": KEY}
+        assert meteorjson.loads(route.calls.last.request.content) == {
+            "query": "ssh",
+            "apiKey": KEY,
+        }
 
     @respx.mock
     def test_enable_maps_bool_to_string(self):
         route = respx.post(f"{BASE}/editWebhookSubscription/").mock(return_value=_v3({}))
         with Vulners(KEY) as client:
             client.webhooks.enable("w1", False)
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "subscriptionid": "w1",
             "active": "false",
             "apiKey": KEY,
@@ -61,7 +64,7 @@ class TestWebhooksWire:
         route = respx.post(f"{BASE}/removeWebhookSubscription/").mock(return_value=_v3({}))
         with Vulners(KEY) as client:
             client.webhooks.delete("w1")
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "subscriptionid": "w1",
             "apiKey": KEY,
         }
@@ -90,7 +93,7 @@ class TestWebhooksOwnerKey:
         with Vulners(KEY) as client:
             client.webhooks.add("ssh", api_key=self.OWNER)
         req = route.calls.last.request
-        assert orjson.loads(req.content) == {"query": "ssh", "apiKey": self.OWNER}
+        assert meteorjson.loads(req.content) == {"query": "ssh", "apiKey": self.OWNER}
         assert req.headers["X-Api-Key"] == KEY
 
     @respx.mock
@@ -100,8 +103,8 @@ class TestWebhooksOwnerKey:
         with Vulners(KEY) as client:
             client.webhooks.enable("w1", True, api_key=self.OWNER)
             client.webhooks.delete("w1", api_key=self.OWNER)
-        assert orjson.loads(edit.calls.last.request.content)["apiKey"] == self.OWNER
-        assert orjson.loads(dele.calls.last.request.content)["apiKey"] == self.OWNER
+        assert meteorjson.loads(edit.calls.last.request.content)["apiKey"] == self.OWNER
+        assert meteorjson.loads(dele.calls.last.request.content)["apiKey"] == self.OWNER
 
     @respx.mock
     def test_read_owner_key_in_query(self):
@@ -117,7 +120,7 @@ class TestWebhooksOwnerKey:
         route = respx.post(f"{BASE}/addWebhookSubscription/").mock(return_value=_v3({"id": "w4"}))
         async with AsyncVulners(KEY) as client:
             await client.webhooks.create("nginx", api_key=self.OWNER)
-        assert orjson.loads(route.calls.last.request.content)["apiKey"] == self.OWNER
+        assert meteorjson.loads(route.calls.last.request.content)["apiKey"] == self.OWNER
 
 
 class TestWebhooksAliases:
@@ -126,14 +129,17 @@ class TestWebhooksAliases:
         route = respx.post(f"{BASE}/addWebhookSubscription/").mock(return_value=_v3({"id": "w2"}))
         with Vulners(KEY) as client:
             assert client.webhooks.create("ssh") == {"id": "w2"}
-        assert orjson.loads(route.calls.last.request.content) == {"query": "ssh", "apiKey": KEY}
+        assert meteorjson.loads(route.calls.last.request.content) == {
+            "query": "ssh",
+            "apiKey": KEY,
+        }
 
     @respx.mock
     def test_set_enabled_delegates_to_enable(self):
         route = respx.post(f"{BASE}/editWebhookSubscription/").mock(return_value=_v3({}))
         with Vulners(KEY) as client:
             client.webhooks.set_enabled("w1", True)
-        assert orjson.loads(route.calls.last.request.content)["active"] == "true"
+        assert meteorjson.loads(route.calls.last.request.content)["active"] == "true"
 
     @respx.mock
     async def test_async_aliases(self):
@@ -142,5 +148,5 @@ class TestWebhooksAliases:
         async with AsyncVulners(KEY) as client:
             assert await client.webhooks.create("nginx") == {"id": "w3"}
             await client.webhooks.set_enabled("w3", False)
-        assert orjson.loads(add.calls.last.request.content)["query"] == "nginx"
-        assert orjson.loads(edit.calls.last.request.content)["active"] == "false"
+        assert meteorjson.loads(add.calls.last.request.content)["query"] == "nginx"
+        assert meteorjson.loads(edit.calls.last.request.content)["active"] == "false"

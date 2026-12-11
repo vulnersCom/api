@@ -75,7 +75,7 @@ class APIResponse(_BaseResponse, Generic[T]):
         return self._content.decode(self._response.encoding or "utf-8", errors="replace")
 
     def json(self) -> Any:
-        # Lenient decode: stdlib json backstops orjson for the NaN/Infinity/
+        # Lenient decode: stdlib json backstops meteorjson for the NaN/Infinity/
         # big-int edges CVE data can carry.
         return _json_loads_lenient(self._content) if self._content else None
 

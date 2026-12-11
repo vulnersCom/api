@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 
 import vulners
@@ -90,7 +90,7 @@ class MockServer:
         hdrs = {"content-type": "application/json"}
         if headers:
             hdrs.update(headers)
-        return httpx.Response(status_code, content=orjson.dumps(payload), headers=hdrs)
+        return httpx.Response(status_code, content=meteorjson.dumps(payload), headers=hdrs)
 
     @classmethod
     def envelope_response(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import respx
 
 from vulners._client import AsyncVulners, Vulners
@@ -13,11 +13,11 @@ BASE = "https://vulners.com"
 
 
 def _v3(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 def _v4(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": payload}))
 
 
 class TestMiscWire:
@@ -53,7 +53,7 @@ class TestMiscWire:
         with Vulners(KEY) as client:
             out = client.misc.get_suggestion("type")
         assert out == [{"value": "a"}]
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "fieldName": "type",
             "type": "distinct",
         }

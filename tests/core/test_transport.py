@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 
 from vulners._exceptions import APIConnectionError
@@ -22,7 +22,7 @@ def _recording_inner(records: list[httpx.Request]) -> httpx.MockTransport:
         request.read()  # materialize the body as delivered
         records.append(request)
         return httpx.Response(
-            200, content=orjson.dumps({"result": "OK"}), headers={"set-cookie": "sid=1"}
+            200, content=meteorjson.dumps({"result": "OK"}), headers={"set-cookie": "sid=1"}
         )
 
     return httpx.MockTransport(handler)
@@ -32,7 +32,7 @@ def _async_recording_inner(records: list[httpx.Request]) -> httpx.MockTransport:
     def handler(request: httpx.Request) -> httpx.Response:
         request.read()
         records.append(request)
-        return httpx.Response(200, content=orjson.dumps({"result": "OK"}))
+        return httpx.Response(200, content=meteorjson.dumps({"result": "OK"}))
 
     return httpx.MockTransport(handler)
 
@@ -65,11 +65,11 @@ class TestSyncTransport:
             "POST",
             "https://evil.example/api",
             headers={"X-Api-Key": "K"},
-            content=orjson.dumps({"apiKey": "K", "q": "x"}),
+            content=meteorjson.dumps({"apiKey": "K", "q": "x"}),
         )
         req.headers["content-type"] = "application/json"
         transport.handle_request(req)
-        assert orjson.loads(records[0].content) == {"q": "x"}
+        assert meteorjson.loads(records[0].content) == {"q": "x"}
 
     def test_ssrf_guard_rejects_private_redirect_target(self):
         transport = VulnersTransport(_recording_inner([]), origin=ORIGIN)

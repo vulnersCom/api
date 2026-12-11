@@ -18,7 +18,7 @@ import socket
 from urllib.parse import parse_qsl, urlencode
 
 import httpx
-import orjson
+import meteorjson
 
 from ._exceptions import APIConnectionError
 
@@ -111,13 +111,13 @@ def _scrub_credential(request: httpx.Request) -> None:
     media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     if media_type == "application/json" or media_type.endswith("+json"):
         try:
-            body = orjson.loads(request.read())
-        except orjson.JSONDecodeError:
+            body = meteorjson.loads(request.read())
+        except meteorjson.JSONDecodeError:
             return
         if not isinstance(body, dict) or "apiKey" not in body:
             return
         del body["apiKey"]
-        new_content = orjson.dumps(body)
+        new_content = meteorjson.dumps(body)
     elif media_type == "application/x-www-form-urlencoded":
         pairs = parse_qsl(request.read().decode("utf-8"), keep_blank_values=True)
         if not any(k == "apiKey" for k, _ in pairs):

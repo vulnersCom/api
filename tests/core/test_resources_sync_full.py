@@ -12,7 +12,7 @@ import base64
 import gzip
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -27,11 +27,11 @@ RID = "33333333-3333-3333-3333-333333333333"
 
 
 def _v3(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 def _v4(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": payload}))
 
 
 class TestAuditSyncBranches:
@@ -49,8 +49,8 @@ class TestAuditSyncBranches:
                 fields=["cvss"],
                 config=["c1"],
             )
-        assert orjson.loads(sw.calls.last.request.content)["config"] == ["c1"]
-        hbody = orjson.loads(host.calls.last.request.content)
+        assert meteorjson.loads(sw.calls.last.request.content)["config"] == ["c1"]
+        hbody = meteorjson.loads(host.calls.last.request.content)
         assert hbody["application"] == "app" and hbody["hardware"] == "hw"
 
     @respx.mock
@@ -66,7 +66,7 @@ class TestAuditSyncBranches:
             client.audit.win_audit(
                 os="Windows 10", os_version="10.0.19045", kb_list=["KB1"], software=[]
             )
-        assert "platform" not in orjson.loads(route.calls.last.request.content)
+        assert "platform" not in meteorjson.loads(route.calls.last.request.content)
 
     @respx.mock
     def test_linux_and_library_and_cve_batch(self):
@@ -77,8 +77,8 @@ class TestAuditSyncBranches:
                 os_name="ubuntu", os_version="22.04", packages=["p"], os_arch="amd64"
             )
             client.audit.library_audit(packages=["pkg:pypi/x@1"])
-        assert orjson.loads(lin.calls.last.request.content)["osArch"] == "amd64"
-        assert orjson.loads(lib.calls.last.request.content)["packages"] == ["pkg:pypi/x@1"]
+        assert meteorjson.loads(lin.calls.last.request.content)["osArch"] == "amd64"
+        assert meteorjson.loads(lib.calls.last.request.content)["packages"] == ["pkg:pypi/x@1"]
 
 
 class TestArchiveSyncBranches:
@@ -99,7 +99,7 @@ class TestArchiveSyncBranches:
         upd = respx.get(f"{BASE}/api/v4/archive/collection-update").mock(
             return_value=httpx.Response(
                 200,
-                content=gzip.compress(orjson.dumps([])),
+                content=gzip.compress(meteorjson.dumps([])),
                 headers={"content-type": "application/x-gzip-compressed"},
             )
         )
@@ -164,8 +164,8 @@ class TestSubscriptionsSyncBranches:
         with Vulners(KEY) as client:
             client.subscriptions_email.add(query="ssh", email="a@b.c")
             client.subscriptions_email.edit("s1", format="json", crontab="* * * * *", active="no")
-        assert "crontab" not in orjson.loads(add.calls.last.request.content)
-        ebody = orjson.loads(edit.calls.last.request.content)
+        assert "crontab" not in meteorjson.loads(add.calls.last.request.content)
+        ebody = meteorjson.loads(edit.calls.last.request.content)
         assert ebody["format"] == "json" and ebody["crontab"] == "* * * * *"
 
 
@@ -205,7 +205,7 @@ class TestVscannerSyncBranches:
             )
             client.vscanner.projects.tasks.delete(PID, TID)
         assert lst.called and dele.called
-        assert orjson.loads(put.calls.last.request.content)["name"] == "t2"
+        assert meteorjson.loads(put.calls.last.request.content)["name"] == "t2"
 
     @respx.mock
     def test_results_list_all_optionals(self):
@@ -240,7 +240,7 @@ class TestVscannerSyncBranches:
             client.vscanner.projects.create(
                 name="p", license_id=PID, notification=client.vscanner.disabled_notification()
             )
-        assert "result_expire_in" not in orjson.loads(route.calls.last.request.content)
+        assert "result_expire_in" not in meteorjson.loads(route.calls.last.request.content)
 
     def test_notification_bad_period_and_screenshot_encoding(self):
         with Vulners(KEY) as client:

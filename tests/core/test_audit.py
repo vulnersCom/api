@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -17,11 +17,11 @@ BASE = "https://vulners.com"
 
 
 def _v4(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": payload}))
 
 
 def _v3(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 class TestAuditWire:
@@ -33,7 +33,7 @@ class TestAuditWire:
         with Vulners(KEY) as client:
             out = client.audit.software(["curl 8.11.1"], fields=["cvss"])
         assert out == [{"id": "CVE-2099-1"}]
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body == {
             "software": ["curl 8.11.1"],
             "match": "partial",
@@ -47,7 +47,7 @@ class TestAuditWire:
         route = respx.post(f"{BASE}/api/v4/audit/host/").mock(return_value=_v4([]))
         with Vulners(KEY) as client:
             client.audit.host(["curl 8.11.1"], operating_system="ubuntu", match="full")
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["operating_system"] == "ubuntu"
         assert body["match"] == "full"
         assert "application" not in body
@@ -58,7 +58,7 @@ class TestAuditWire:
         with Vulners(KEY) as client:
             out = client.audit.os_audit(os="ubuntu", version="22.04", packages=["bash 5.1"])
         assert out == {"ok": 1}
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "os": "ubuntu",
             "version": "22.04",
             "package": ["bash 5.1"],
@@ -71,7 +71,7 @@ class TestAuditWire:
             client.audit.linux_audit(
                 os_name="ubuntu", os_version="22.04", packages=["bash-5.1-1.amd64"]
             )
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "osName": "ubuntu",
             "osVersion": "22.04",
             "packages": ["bash-5.1-1.amd64"],
@@ -87,7 +87,7 @@ class TestAuditWire:
         route = respx.post(f"{BASE}/api/v4/audit/library").mock(return_value=_v4({}))
         with Vulners(KEY) as client:
             client.audit.library_audit(packages=["pkg:pypi/requests@2.0"], cvelist_metrics=True)
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["packages"] == ["pkg:pypi/requests@2.0"]
         assert body["cvelistMetrics"] is True
 
@@ -98,8 +98,8 @@ class TestAuditWire:
         with Vulners(KEY) as client:
             client.audit.cve_audit("CVE-2099-1")
             client.audit.cve_batch_audit(["CVE-2099-1", "CVE-2099-2"])
-        assert orjson.loads(r1.calls.last.request.content) == {"cve": "CVE-2099-1"}
-        assert orjson.loads(r2.calls.last.request.content) == {
+        assert meteorjson.loads(r1.calls.last.request.content) == {"cve": "CVE-2099-1"}
+        assert meteorjson.loads(r2.calls.last.request.content) == {
             "cve": ["CVE-2099-1", "CVE-2099-2"]
         }
 
@@ -113,7 +113,7 @@ class TestAuditWire:
                 "Windows 10", ["KB5028166"], os_version="10.0.19045", fields=["metrics"]
             )
         assert out == {"items": [], "totalPackages": 0}
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "osName": "Windows 10",
             "kbList": ["KB5028166"],
             "osVersion": "10.0.19045",
@@ -125,7 +125,7 @@ class TestAuditWire:
         route = respx.post(f"{BASE}/api/v4/audit/kb").mock(return_value=_v4({"items": []}))
         with Vulners(KEY) as client:
             client.audit.kb_audit("Windows 10", ["KB1"])
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "osName": "Windows 10",
             "kbList": ["KB1"],
         }
@@ -136,7 +136,7 @@ class TestAuditWire:
         with Vulners(KEY) as client:
             out = client.audit.kb_audit_v3("Windows Server 2012 R2", ["KB1"])
         assert out == {"kbMissed": []}
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "os": "Windows Server 2012 R2",
             "kbList": ["KB1"],
         }
@@ -146,7 +146,7 @@ class TestAuditWire:
         route = respx.post(f"{BASE}/api/v4/audit/smart").mock(return_value=_v4([]))
         with Vulners(KEY) as client:
             client.audit.smart(["nginx 1.25"], fields=["metrics", "exploitation"])
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "software": ["nginx 1.25"],
             "catalog": "official",
             "fields": ["metrics", "exploitation"],
@@ -157,14 +157,14 @@ class TestAuditWire:
         route = respx.post(f"{BASE}/api/v4/audit/software/").mock(return_value=_v4([]))
         with Vulners(KEY) as client:
             client.audit.software(["curl 8.11.1"], cvelist_metrics=True)
-        assert orjson.loads(route.calls.last.request.content)["cvelistMetrics"] is True
+        assert meteorjson.loads(route.calls.last.request.content)["cvelistMetrics"] is True
 
     @respx.mock
     def test_host_cvelist_metrics_wire(self):
         route = respx.post(f"{BASE}/api/v4/audit/host/").mock(return_value=_v4([]))
         with Vulners(KEY) as client:
             client.audit.host(["curl 8.11.1"], operating_system="ubuntu", cvelist_metrics=True)
-        assert orjson.loads(route.calls.last.request.content)["cvelistMetrics"] is True
+        assert meteorjson.loads(route.calls.last.request.content)["cvelistMetrics"] is True
 
     @respx.mock
     def test_linux_audit_fields_wire(self):
@@ -176,14 +176,14 @@ class TestAuditWire:
                 packages=["bash 5.1"],
                 fields=["metrics"],
             )
-        assert orjson.loads(route.calls.last.request.content)["fields"] == ["metrics"]
+        assert meteorjson.loads(route.calls.last.request.content)["fields"] == ["metrics"]
 
     @respx.mock
     def test_library_audit_fields_wire(self):
         route = respx.post(f"{BASE}/api/v4/audit/library").mock(return_value=_v4({}))
         with Vulners(KEY) as client:
             client.audit.library_audit(["pkg:pypi/django@3.0"], fields=["metrics"])
-        assert orjson.loads(route.calls.last.request.content)["fields"] == ["metrics"]
+        assert meteorjson.loads(route.calls.last.request.content)["fields"] == ["metrics"]
 
     @respx.mock
     def test_sbom_cvelist_metrics_query(self, tmp_path):
@@ -212,7 +212,7 @@ class TestAuditWire:
         assert out.license == ["ISC"]
         assert out.found is True
         # registry lower-cased for the caller
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "registry": "pypi",
             "name": "requests",
             "version": "2.28.0",
@@ -228,7 +228,9 @@ class TestAuditWire:
         with Vulners(KEY) as client:
             client.audit.metadata("maven", "com.google.guava/guava", "30.0-jre")
         # groupId/artifactId slash -> the required colon
-        assert orjson.loads(route.calls.last.request.content)["name"] == "com.google.guava:guava"
+        assert (
+            meteorjson.loads(route.calls.last.request.content)["name"] == "com.google.guava:guava"
+        )
 
     @respx.mock
     def test_metadata_not_found_has_empty_range(self):
@@ -251,7 +253,7 @@ class TestAuditWire:
                 software=[{"software": "Edge", "version": "1.0"}],
                 platform="x86",
             )
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["apiKey"] == KEY
         assert body["os"] == "Windows 10"
         assert body["os_version"] == "10.0.19045"
@@ -288,7 +290,7 @@ class TestAuditWire:
         with Vulners(KEY) as client:
             out = client.audit.smart(["nginx 1.25"], catalog="extended")
             assert out[0]["input"] == "nginx"
-            assert orjson.loads(route.calls.last.request.content) == {
+            assert meteorjson.loads(route.calls.last.request.content) == {
                 "software": ["nginx 1.25"],
                 "catalog": "extended",
             }
@@ -319,7 +321,7 @@ class TestAuditAsync:
         async with AsyncVulners(KEY) as client:
             out = await client.audit.software(["curl 8.11.1"])
         assert out == [{"id": "CVE-2099-9"}]
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "software": ["curl 8.11.1"],
             "match": "partial",
             "catalog": "official",

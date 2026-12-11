@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import orjson
+import meteorjson
 import pytest
 
 
@@ -27,7 +27,7 @@ class TestOffsetGuard:
         server.enqueue_envelope({"search": [], "total": 12345})
         api.search.search_bulletins("type:synthetic", limit=20, offset=9999)
         req = server.last
-        body = orjson.loads(req.content)
+        body = meteorjson.loads(req.content)
         # size clamped to the one remaining slot, skip is the offset
         assert body["size"] == 1
         assert body["skip"] == 9999
@@ -35,7 +35,7 @@ class TestOffsetGuard:
     def test_normal_path_regression(self, api, server):
         server.enqueue_envelope({"search": [{"_source": {"id": "CVE-2099-0001"}}], "total": 1})
         result = api.search.search_bulletins("type:synthetic", limit=5, offset=0)
-        body = orjson.loads(server.last.content)
+        body = meteorjson.loads(server.last.content)
         assert body["size"] == 5
         assert body["skip"] == 0
         assert list(result) == [{"id": "CVE-2099-0001"}]

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -27,7 +27,7 @@ def _no_backoff_sleep(monkeypatch):
 
 def _ok() -> httpx.Response:
     return httpx.Response(
-        200, content=orjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
+        200, content=meteorjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
     )
 
 

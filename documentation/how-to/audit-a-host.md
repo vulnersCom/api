@@ -183,6 +183,38 @@ a CPE/PURL heuristically and returns the affecting vulnerabilities:
     `smart` is a preview endpoint and is **billed per submitted string** (1–500 entries, each
     ≤ 512 characters). Keep the batch to what you need.
 
+## Resolve free-form names to a CPE
+
+To normalise product strings without auditing them, `search.match` returns a
+version-agnostic CPE plus package URLs for each string, and `search.construct` builds a full
+CPE with the version (and update, edition, platform) parsed out of the string:
+
+=== "Sync"
+
+    ```python
+    with Vulners() as v:
+        matches = v.search.match(["nginx 1.18.0", "openssl 1.1.1k"])
+        built = v.search.construct(["Microsoft Exchange Server 2019 CU12"])
+        print(built[0]["cpe"])  # cpe:2.3:a:microsoft:exchange_server:2019:cu12:*:*:*:*:*:*
+    ```
+
+=== "Async"
+
+    ```python
+    async with AsyncVulners() as v:
+        matches = await v.search.match(["nginx 1.18.0", "openssl 1.1.1k"])
+        built = await v.search.construct(["Microsoft Exchange Server 2019 CU12"])
+    ```
+
+One entry comes back per string, in request order; a string that matched nothing has an empty
+`cpe`.
+
+!!! warning "Billing"
+    Both are **billed one credit per submitted string**, matched or not; a failed request is not
+    charged. `match` takes 1–64 strings and `construct` 1–10, each 1–512 characters after
+    trimming. The service may run with a lower limit, in which case a larger batch gets a `400`
+    naming the current maximum.
+
 ## Enrich findings with CVSS, EPSS and exploitation
 
 The audit endpoints can attach severity and exploitation intelligence to each finding:

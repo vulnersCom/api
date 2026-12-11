@@ -246,3 +246,106 @@ class TestSearchCollectionsAndDelegates:
         )
         with Vulners(KEY) as client:
             assert client.search.web_vulns() == {"rules": []}
+
+
+_MATCH_ITEM = {
+    "query": "nginx 1.18.0",
+    "cpe": "cpe:2.3:a:f5:nginx:*:*:*:*:*:*:*:*",
+    "purls": [{"purl": "pkg:deb/debian/nginx", "confidence": 0.8014}],
+    "purl_mirrors": [],
+    "confidence": {"cpe": 0.9822},
+}
+_CONSTRUCT_ITEM = {
+    "query": "Microsoft Exchange Server 2019 CU12",
+    "cpe": "cpe:2.3:a:microsoft:exchange_server:2019:cu12:*:*:*:*:*:*",
+    "purls": [],
+    "purl_mirrors": [],
+    "constructed_purls": [],
+    "slots": {
+        "version": "2019",
+        "update": "cu12",
+        "sw_edition": "",
+        "target_sw": "",
+        "target_hw": "",
+        "distro": "",
+        "arch": "",
+    },
+    "confidence": {"cpe": 0.9822, "construct": 0.9822},
+}
+
+
+class TestSearchMatchConstruct:
+    @respx.mock
+    def test_match_wire_and_parse(self):
+        route = respx.post("https://vulners.com/api/v4/search/match").mock(
+            return_value=_v4([_MATCH_ITEM])
+        )
+        with Vulners(KEY) as client:
+            out = client.search.match(["nginx 1.18.0"])
+        assert out == [_MATCH_ITEM]
+        assert orjson.loads(route.calls.last.request.content) == {"queries": ["nginx 1.18.0"]}
+
+    @respx.mock
+    def test_construct_wire_and_parse(self):
+        route = respx.post("https://vulners.com/api/v4/search/construct").mock(
+            return_value=_v4([_CONSTRUCT_ITEM])
+        )
+        with Vulners(KEY) as client:
+            out = client.search.construct(("Microsoft Exchange Server 2019 CU12",))
+        assert out == [_CONSTRUCT_ITEM]
+        assert orjson.loads(route.calls.last.request.content) == {
+            "queries": ["Microsoft Exchange Server 2019 CU12"]
+        }
+
+    @pytest.mark.parametrize(
+        ("method", "limit"),
+        [("match", 64), ("construct", 10)],
+    )
+    @respx.mock
+    def test_batch_limits_are_checked_before_billing(self, method: str, limit: int):
+        route = respx.post(f"https://vulners.com/api/v4/search/{method}").mock(
+            return_value=_v4([])
+        )
+        with Vulners(KEY) as client:
+            call = getattr(client.search, method)
+            assert call(["x"] * limit) == []
+            with pytest.raises(ValueError, match=f"between 1 and {limit}"):
+                call([])
+            with pytest.raises(ValueError, match=f"between 1 and {limit}"):
+                call(["x"] * (limit + 1))
+        assert route.call_count == 1
+
+    @pytest.mark.parametrize("method", ["match", "construct"])
+    @respx.mock
+    def test_string_length_counts_after_trimming(self, method: str):
+        route = respx.post(f"https://vulners.com/api/v4/search/{method}").mock(
+            return_value=_v4([])
+        )
+        padded = "  " + "a" * 512 + "  "
+        with Vulners(KEY) as client:
+            call = getattr(client.search, method)
+            call([padded])
+            with pytest.raises(ValueError, match="1 to 512"):
+                call(["a" * 513])
+            with pytest.raises(ValueError, match="1 to 512"):
+                call(["   "])
+        assert route.call_count == 1
+        assert orjson.loads(route.calls.last.request.content) == {"queries": [padded]}
+
+    @respx.mock
+    async def test_match_and_construct_async(self):
+        respx.post("https://vulners.com/api/v4/search/match").mock(
+            return_value=_v4([_MATCH_ITEM])
+        )
+        respx.post("https://vulners.com/api/v4/search/construct").mock(
+            return_value=_v4([_CONSTRUCT_ITEM])
+        )
+        async with AsyncVulners(KEY) as client:
+            assert await client.search.match(["nginx 1.18.0"]) == [_MATCH_ITEM]
+            assert await client.search.construct(["Microsoft Exchange Server 2019 CU12"]) == [
+                _CONSTRUCT_ITEM
+            ]
+            with pytest.raises(ValueError, match="between 1 and 10"):
+                await client.search.construct(["x"] * 11)
+            with pytest.raises(ValueError, match="1 to 512"):
+                await client.search.match(["   "])

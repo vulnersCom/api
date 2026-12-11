@@ -28,6 +28,8 @@ Search the Vulners database.
 | `autocomplete(query: str, *, timeout: float \| httpx.Timeout \| NotGiven = NOT_GIVEN)` | `list[str \| list[str]]` | - | Return possible completions for a partial Lucene query |
 | `suggest(field_name: str, *, type: Literal['distinct'] = 'distinct', timeout: float \| httpx.Timeout \| NotGiven = NOT_GIVEN)` | `Any` | - | Return distinct value suggestions for a document field |
 | `cpe(product: str, *, vendor: str \| NotGiven = NOT_GIVEN, size: int \| NotGiven = NOT_GIVEN, timeout: float \| httpx.Timeout \| NotGiven = NOT_GIVEN)` | `Any` | - | Search for CPE strings matching a product (and optional vendor) |
+| `match(queries: Sequence[str], *, timeout: float \| httpx.Timeout \| NotGiven = NOT_GIVEN)` | `list[dict[str, Any]]` | `POST /api/v4/search/match` | Resolve raw software strings to a version-agnostic CPE and package URLs |
+| `construct(queries: Sequence[str], *, timeout: float \| httpx.Timeout \| NotGiven = NOT_GIVEN)` | `list[dict[str, Any]]` | `POST /api/v4/search/construct` | Build a full CPE, with the version taken from each raw software string |
 | `web_vulns(*, timeout: float \| httpx.Timeout \| NotGiven = NOT_GIVEN)` | `Any` | - | Return the Vulners web-application (burp) detection rule set |
 
 ## `client.documents`

@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -20,7 +20,7 @@ RID = "33333333-3333-3333-3333-333333333333"
 
 
 def _v3(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 class TestVscannerProjects:
@@ -50,7 +50,7 @@ class TestVscannerProjects:
             client.vscanner.projects.create(
                 name="proj", license_id=PID, notification=note, result_expire_in=30
             )
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "name": "proj",
             "license_id": PID,
             "notification": {"period": "daily", "email": ["a@b.c"], "slack": []},
@@ -71,7 +71,7 @@ class TestVscannerProjects:
             )
             client.vscanner.projects.delete(PID)
         assert put.called and dele.called
-        body = orjson.loads(put.calls.last.request.content)
+        body = meteorjson.loads(put.calls.last.request.content)
         assert body["result_expire_in"] is None
 
     @respx.mock
@@ -100,7 +100,7 @@ class TestVscannerTasksAndResults:
                 enabled=True,
             )
             client.vscanner.projects.tasks.start(PID, TID)
-        assert orjson.loads(create.calls.last.request.content) == {
+        assert meteorjson.loads(create.calls.last.request.content) == {
             "name": "t",
             "networks": ["10.0.0.0/24"],
             "ports": ["80", "443"],

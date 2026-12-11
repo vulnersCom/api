@@ -9,7 +9,7 @@ import zipfile
 from typing import ClassVar
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -27,7 +27,7 @@ def _json_array(records: list[object]) -> bytes:
     # Real archive shape: a single pretty-printed JSON array, one element per line.
     if not records:
         return b"[]"
-    return b"[\n" + b",\n".join(orjson.dumps(r) for r in records) + b"\n]"
+    return b"[\n" + b",\n".join(meteorjson.dumps(r) for r in records) + b"\n]"
 
 
 def _gzip_array(records: list[object]) -> httpx.Response:
@@ -103,7 +103,7 @@ class TestIterCollectionSync:
     def test_error_status_raises_before_streaming(self):
         respx.get(COLLECTION).mock(
             return_value=httpx.Response(
-                403, content=orjson.dumps({"result": "error", "data": {"error": "no key"}})
+                403, content=meteorjson.dumps({"result": "error", "data": {"error": "no key"}})
             )
         )
         with Vulners(KEY) as client:
@@ -225,7 +225,7 @@ class TestArchiveRecordNormalization:
 
 def _search_envelope(*ids: str) -> httpx.Response:
     data = {"search": [{"_source": {"id": i}} for i in ids], "total": len(ids)}
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": data}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": data}))
 
 
 class TestWithStreamingResponse:
@@ -241,7 +241,7 @@ class TestWithStreamingResponse:
 
     @respx.mock
     def test_iter_bytes_over_live_body(self):
-        body = orjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
+        body = meteorjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
         respx.post(LUCENE).mock(
             return_value=httpx.Response(
                 200, content=body, headers={"content-type": "application/json"}
@@ -263,7 +263,7 @@ class TestWithStreamingResponse:
 
     @respx.mock
     async def test_async_iter_lines(self):
-        body = orjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
+        body = meteorjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
         respx.post(LUCENE).mock(
             return_value=httpx.Response(
                 200, content=body, headers={"content-type": "application/json"}

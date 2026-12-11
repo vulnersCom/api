@@ -16,7 +16,7 @@ import zipfile
 from typing import Annotated, Any
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -68,11 +68,11 @@ class TestTransportHelpers:
         req = httpx.Request(
             "POST",
             "https://evil.example/x",
-            content=orjson.dumps({"apiKey": "SECRET", "q": "keep"}),
+            content=meteorjson.dumps({"apiKey": "SECRET", "q": "keep"}),
             headers={"content-type": "application/json"},
         )
         tp._scrub_credential(req)
-        assert orjson.loads(req.read()) == {"q": "keep"}
+        assert meteorjson.loads(req.read()) == {"q": "keep"}
         assert req.headers["content-length"] == str(len(req._content))
 
     def test_scrub_json_invalid_body_noop(self):
@@ -89,21 +89,21 @@ class TestTransportHelpers:
         req = httpx.Request(
             "POST",
             "https://evil.example/x",
-            content=orjson.dumps({"q": "x"}),
+            content=meteorjson.dumps({"q": "x"}),
             headers={"content-type": "application/json"},
         )
         tp._scrub_credential(req)
-        assert orjson.loads(req.read()) == {"q": "x"}
+        assert meteorjson.loads(req.read()) == {"q": "x"}
 
     def test_scrub_json_non_dict_body_noop(self):
         req = httpx.Request(
             "POST",
             "https://evil.example/x",
-            content=orjson.dumps([1, 2]),
+            content=meteorjson.dumps([1, 2]),
             headers={"content-type": "application/json"},
         )
         tp._scrub_credential(req)
-        assert orjson.loads(req.read()) == [1, 2]
+        assert meteorjson.loads(req.read()) == [1, 2]
 
     def test_scrub_form_urlencoded_removes_key(self):
         req = httpx.Request(
@@ -143,7 +143,7 @@ class TestTransportHelpers:
         req = httpx.Request(
             "POST",
             "https://evil.example/x",
-            content=orjson.dumps({"apiKey": "SECRET", "q": "keep"}),
+            content=meteorjson.dumps({"apiKey": "SECRET", "q": "keep"}),
             headers={"content-type": "application/json"},
         )
         with pytest.raises(APIConnectionError):
@@ -157,17 +157,17 @@ class TestAsyncTransportScrub:
         def handler(request: httpx.Request) -> httpx.Response:
             request.read()
             records.append(request)
-            return httpx.Response(200, content=orjson.dumps({"result": "OK"}))
+            return httpx.Response(200, content=meteorjson.dumps({"result": "OK"}))
 
         transport = tp.AsyncVulnersTransport(httpx.MockTransport(handler), origin=ORIGIN)
         req = httpx.Request(
             "POST",
             "https://evil.example/x",
-            content=orjson.dumps({"apiKey": "SECRET", "q": "1"}),
+            content=meteorjson.dumps({"apiKey": "SECRET", "q": "1"}),
             headers={"X-Api-Key": "SECRET", "content-type": "application/json"},
         )
         await transport.handle_async_request(req)
-        assert orjson.loads(records[0].content) == {"q": "1"}
+        assert meteorjson.loads(records[0].content) == {"q": "1"}
         assert "x-api-key" not in records[0].headers
 
 
@@ -220,7 +220,7 @@ class TestClientOptions:
 class TestStreamingGzipBranches:
     @staticmethod
     def _arr(*records: object) -> bytes:
-        return b"[\n" + b",\n".join(orjson.dumps(r) for r in records) + b"\n]"
+        return b"[\n" + b",\n".join(meteorjson.dumps(r) for r in records) + b"\n]"
 
     def test_plain_flush_after_complete_array(self):
         # A complete array in one feed drains every element; flush then closes the
@@ -345,7 +345,9 @@ class TestArchiveCasters:
     @pytest.mark.parametrize("dist", [async_distributive, sync_distributive])
     def test_distributive_parses_zip_member_bytes(self, dist):
         # The zip member is decoded to bytes (a JSON list); parse then extract _source.
-        assert dist(orjson.dumps([{"_source": {"id": "A"}}, {"no_source": 1}])) == [{"id": "A"}]
+        assert dist(meteorjson.dumps([{"_source": {"id": "A"}}, {"no_source": 1}])) == [
+            {"id": "A"}
+        ]
 
     @pytest.mark.parametrize("dist", [async_distributive, sync_distributive])
     def test_distributive_non_json_bytes_is_empty(self, dist):
@@ -440,7 +442,7 @@ class TestModelExceptionTails:
 
 
 def _v3(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 class TestResourceOptionalTails:
@@ -451,7 +453,7 @@ class TestResourceOptionalTails:
             await client.audit.win_audit(
                 os="Windows 10", os_version="10.0.19045", kb_list=["KB1"], software=[]
             )
-        assert "platform" not in orjson.loads(route.calls.last.request.content)
+        assert "platform" not in meteorjson.loads(route.calls.last.request.content)
 
     @respx.mock
     async def test_async_subscriptions_edit_without_active(self):
@@ -460,7 +462,7 @@ class TestResourceOptionalTails:
         )
         async with AsyncVulners(KEY) as client:
             await client.subscriptions_email.edit("s1", format="json")
-        assert "active" not in orjson.loads(route.calls.last.request.content)
+        assert "active" not in meteorjson.loads(route.calls.last.request.content)
 
     @respx.mock
     def test_sync_subscriptions_edit_without_active(self):
@@ -469,7 +471,7 @@ class TestResourceOptionalTails:
         )
         with Vulners(KEY) as client:
             client.subscriptions_email.edit("s1", format="json", crontab="* * * * *")
-        assert "active" not in orjson.loads(route.calls.last.request.content)
+        assert "active" not in meteorjson.loads(route.calls.last.request.content)
 
     @respx.mock
     def test_sync_get_bulletin_with_fields(self):

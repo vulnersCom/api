@@ -222,7 +222,7 @@ class TestDependencies:
 
     def test_core_runtime_deps_declared(self):
         declared = _dep_names()
-        assert {"httpx", "pydantic", "orjson"} <= declared
+        assert {"httpx", "pydantic", "meteorjson"} <= declared
 
     def test_typing_helpers_importable(self):
         # These are imported at `import vulners`; make the runtime need explicit.

@@ -12,7 +12,7 @@ import pathlib
 import typing
 from typing import Annotated
 
-import orjson
+import meteorjson
 import pytest
 from annotated_types import Gt
 from pydantic import Field
@@ -123,7 +123,7 @@ class TestWireGeneration:
     def test_unset_defaults_are_not_sent(self, api, server):
         server.enqueue_json({"result": []})
         api.audit.software(software=["synthetic-product 1.0"])
-        body = orjson.loads(server.last.content)
+        body = meteorjson.loads(server.last.content)
         assert "fields" not in body
         assert "config" not in body
 
@@ -132,7 +132,7 @@ class TestWireGeneration:
         # serialized even when the caller does not pass them
         server.enqueue_json({"result": []})
         api.audit.software(software=["synthetic-product 1.0"])
-        body = orjson.loads(server.last.content)
+        body = meteorjson.loads(server.last.content)
         assert body == {
             "software": ["synthetic-product 1.0"],
             "match": "partial",
@@ -144,7 +144,7 @@ class TestWireGeneration:
         api.audit.linux_audit(
             os_name="syntheticos", os_version="99", packages=["synthetic-pkg-1.0.0.noarch"]
         )
-        body = orjson.loads(server.last.content)
+        body = meteorjson.loads(server.last.content)
         assert body == {
             "osName": "syntheticos",
             "osVersion": "99",
@@ -192,7 +192,7 @@ class TestAnnotatedMetadata:
         # a valid value goes out unchanged
         server.enqueue_json({"result": []})
         proxy.fetch(count=5)
-        assert orjson.loads(server.last.content) == {"count": 5}
+        assert meteorjson.loads(server.last.content) == {"count": 5}
 
     def test_default_taken_from_fieldinfo_not_first_metadata(self, api, server):
         class _AnnotatedDefaultApi(VulnersApiProxy):
@@ -209,7 +209,7 @@ class TestAnnotatedMetadata:
         # and the default reaches the wire when omitted
         server.enqueue_json({"result": []})
         _AnnotatedDefaultApi(api).fetch()
-        assert orjson.loads(server.last.content) == {"count": 1}
+        assert meteorjson.loads(server.last.content) == {"count": 1}
 
     def test_alias_resolved_when_fieldinfo_not_first(self, api, server, tmp_path):
         class _NeutralMarker:

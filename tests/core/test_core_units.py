@@ -18,7 +18,7 @@ import zipfile
 from typing import Annotated, Any
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 from pydantic import Field, SecretStr
 
@@ -272,7 +272,7 @@ class TestStreamingDecoders:
     @staticmethod
     def _arr(*records: object) -> bytes:
         # Real archive shape: a pretty-printed JSON array, one element per line.
-        return b"[\n" + b",\n".join(orjson.dumps(r) for r in records) + b"\n]"
+        return b"[\n" + b",\n".join(meteorjson.dumps(r) for r in records) + b"\n]"
 
     def test_plain_decoder_feed_and_flush(self):
         d = PlainJsonArrayDecoder()

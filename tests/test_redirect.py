@@ -7,7 +7,7 @@ host other than the configured origin.
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 
 import vulners
@@ -168,7 +168,7 @@ class TestRedirectBodyCredentialStrip:
         api._invoke("POST", "/api/v3/test", {}, (), add_api_key=True)
         assert rs.requests[1].url.host == "evil.example"
         assert "x-api-key" not in rs.requests[1].headers
-        body = orjson.loads(rs.requests[1].content) if rs.requests[1].content else {}
+        body = meteorjson.loads(rs.requests[1].content) if rs.requests[1].content else {}
         assert "apiKey" not in body
         assert KEY not in rs.requests[1].content.decode("utf-8", "replace")
 
@@ -182,7 +182,7 @@ class TestRedirectBodyCredentialStrip:
             _ok(),
         ]
         api._invoke("POST", "/api/v3/test", {}, (), add_api_key=True)
-        assert orjson.loads(rs.requests[1].content) == {"apiKey": KEY}
+        assert meteorjson.loads(rs.requests[1].content) == {"apiKey": KEY}
         assert rs.requests[1].headers.get("x-api-key") == KEY
 
     def test_scrub_credential_removes_query_and_form(self):

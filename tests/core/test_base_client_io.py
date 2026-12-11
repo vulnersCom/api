@@ -14,7 +14,7 @@ import io
 import zipfile
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -49,13 +49,13 @@ def _no_backoff_sleep(monkeypatch):
 def _gzip(payload: object) -> httpx.Response:
     return httpx.Response(
         200,
-        content=gzip.compress(orjson.dumps(payload)),
+        content=gzip.compress(meteorjson.dumps(payload)),
         headers={"content-type": "application/x-gzip-compressed"},
     )
 
 
 def _json_array(records: list[object]) -> bytes:
-    return b"[\n" + b",\n".join(orjson.dumps(r) for r in records) + b"\n]"
+    return b"[\n" + b",\n".join(meteorjson.dumps(r) for r in records) + b"\n]"
 
 
 def _zip_array(records: list[object]) -> httpx.Response:
@@ -115,7 +115,7 @@ class TestCappedSend:
 
 def _ok() -> httpx.Response:
     return httpx.Response(
-        200, content=orjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
+        200, content=meteorjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
     )
 
 
@@ -205,7 +205,7 @@ class TestVerbHelpers:
     def test_sync_request_with_response(self):
         respx.post(LUCENE).mock(
             return_value=httpx.Response(
-                200, content=orjson.dumps({"result": "OK", "data": {"ok": 1}})
+                200, content=meteorjson.dumps({"result": "OK", "data": {"ok": 1}})
             )
         )
         client = SyncAPIClient(resolve_config(api_key=KEY))
@@ -225,7 +225,7 @@ class TestVerbHelpers:
     async def test_async_request_with_response(self):
         respx.post(LUCENE).mock(
             return_value=httpx.Response(
-                200, content=orjson.dumps({"result": "OK", "data": {"ok": 2}})
+                200, content=meteorjson.dumps({"result": "OK", "data": {"ok": 2}})
             )
         )
         client = AsyncAPIClient(resolve_config(api_key=KEY))
@@ -338,7 +338,7 @@ class TestStreamRecordsBranches:
     async def test_async_error_status_raises(self):
         respx.get(COLLECTION).mock(
             return_value=httpx.Response(
-                403, content=orjson.dumps({"result": "error", "data": {"error": "no key"}})
+                403, content=meteorjson.dumps({"result": "error", "data": {"error": "no key"}})
             )
         )
         async with AsyncVulners(KEY) as client:
@@ -382,7 +382,7 @@ class TestStreamingResponseErrors:
     @respx.mock
     def test_sync_stream_response_error(self):
         respx.post(LUCENE).mock(
-            return_value=httpx.Response(500, content=orjson.dumps({"error": "boom"}))
+            return_value=httpx.Response(500, content=meteorjson.dumps({"error": "boom"}))
         )
         with Vulners(KEY) as client:
             with pytest.raises(APIStatusError):
@@ -392,7 +392,7 @@ class TestStreamingResponseErrors:
     @respx.mock
     async def test_async_stream_response_error(self):
         respx.post(LUCENE).mock(
-            return_value=httpx.Response(500, content=orjson.dumps({"error": "boom"}))
+            return_value=httpx.Response(500, content=meteorjson.dumps({"error": "boom"}))
         )
         async with AsyncVulners(KEY) as client:
             with pytest.raises(APIStatusError):

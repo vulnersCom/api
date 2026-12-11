@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import respx
 
 from vulners._client import AsyncVulners, Vulners
@@ -13,7 +13,7 @@ BASE = "https://vulners.com/api/v3/subscriptions"
 
 
 def _v3(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 class TestSubscriptionsWire:
@@ -32,7 +32,7 @@ class TestSubscriptionsWire:
         route = respx.post(f"{BASE}/addEmailSubscription/").mock(return_value=_v3({"id": "s1"}))
         with Vulners(KEY) as client:
             client.subscriptions_email.add(query="ssh", email="a@b.c", crontab="0 0 * * *")
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "query": "ssh",
             "email": "a@b.c",
             "format": "html",
@@ -46,7 +46,7 @@ class TestSubscriptionsWire:
         route = respx.post(f"{BASE}/editEmailSubscription/").mock(return_value=_v3({}))
         with Vulners(KEY) as client:
             client.subscriptions_email.edit("s1", active="yes")
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "subscriptionid": "s1",
             "active": "yes",
             "apiKey": KEY,
@@ -57,7 +57,7 @@ class TestSubscriptionsWire:
         route = respx.post(f"{BASE}/removeEmailSubscription/").mock(return_value=_v3({}))
         with Vulners(KEY) as client:
             client.subscriptions_email.delete("s1")
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "subscriptionid": "s1",
             "apiKey": KEY,
         }
@@ -75,7 +75,7 @@ class TestSubscriptionsOwnerKey:
         with Vulners(KEY) as client:
             client.subscriptions_email.add(query="ssh", email="a@b.c", api_key=self.OWNER)
         req = route.calls.last.request
-        assert orjson.loads(req.content)["apiKey"] == self.OWNER
+        assert meteorjson.loads(req.content)["apiKey"] == self.OWNER
         assert req.headers["X-Api-Key"] == KEY
 
     @respx.mock
@@ -85,8 +85,8 @@ class TestSubscriptionsOwnerKey:
         with Vulners(KEY) as client:
             client.subscriptions_email.edit("s1", active="no", api_key=self.OWNER)
             client.subscriptions_email.delete("s1", api_key=self.OWNER)
-        assert orjson.loads(edit.calls.last.request.content)["apiKey"] == self.OWNER
-        assert orjson.loads(dele.calls.last.request.content)["apiKey"] == self.OWNER
+        assert meteorjson.loads(edit.calls.last.request.content)["apiKey"] == self.OWNER
+        assert meteorjson.loads(dele.calls.last.request.content)["apiKey"] == self.OWNER
 
 
 class TestSubscriptionsAsync:

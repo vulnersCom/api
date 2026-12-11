@@ -1,6 +1,6 @@
 [project]
 name = "vulners"
-version = "4.6.0"
+version = "4.6.1"
 description = "Python SDK for the Vulners vulnerability intelligence API (https://vulners.com)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -39,7 +39,7 @@ classifiers = [
 dependencies = [
     "httpx>=0.28,<1",
     "pydantic>=2.13,<3",
-    "orjson>=3.11,<4",
+    "meteorjson>=3.13.0,<4",
     "typing-extensions>=4.16",
     # base.py (legacy shim layer) imports typing_inspection directly; keep it
     # explicit so a pydantic that drops the transitive dep can't break imports.
@@ -163,9 +163,14 @@ conflicts = [
 # cap. Cap a transitive dependency only while no fixed consumer exists, never past a
 # security fix.
 
-# No per-package `exclude-newer-package` overrides: the cutoff above is current, so the
-# individual security lifts it used to need are all no-ops now. Add one back only to pull
-# a single package past a *future* cutoff, and say which advisory it answers.
+# Per-package security lifts past the cutoff above. Add one only to pull a single package
+# past the cutoff, and say which advisory it answers; drop it once the cutoff passes it.
+#
+# meteorjson: replaces orjson, which has no fixed release for the vulnerabilities Trail of
+# Bits disclosed on 2026-12-10 (code execution in dumps, key-cache poisoning in loads).
+# meteorjson 3.13.0 shipped 2026-12-09, after the cutoff; the date below keeps the one-day
+# quarantine for it.
+exclude-newer-package = { meteorjson = "2026-12-11T00:00:00Z" }
 
 [tool.unasyncd]
 # Build-time generation of the sync mirror from the async source of truth. Both

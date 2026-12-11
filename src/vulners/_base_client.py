@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
 import httpx
-import orjson
+import meteorjson
 
 from ._config import ClientConfig, _coerce_timeout
 from ._exceptions import (
@@ -142,16 +142,16 @@ def _failed_after_dispatch(exc: Exception, request: httpx.Request) -> bool:
 
 
 def _json_loads_lenient(data: bytes | bytearray | str) -> Any:
-    """Decode JSON with orjson, falling back to the stdlib decoder on its edges.
+    """Decode JSON with meteorjson, falling back to the stdlib decoder on its edges.
 
-    orjson rejects ``NaN``/``Infinity`` literals and integers outside the 64-bit
+    meteorjson rejects ``NaN``/``Infinity`` literals and integers outside the 64-bit
     range, all of which occur in real-world CVE data; the stdlib decoder accepts
     them, so it backstops the fast path. Genuinely invalid JSON raises the
-    stdlib error — a ``ValueError``, like ``orjson.JSONDecodeError``.
+    stdlib error — a ``ValueError``, like ``meteorjson.JSONDecodeError``.
     """
     try:
-        return orjson.loads(data)
-    except orjson.JSONDecodeError:
+        return meteorjson.loads(data)
+    except meteorjson.JSONDecodeError:
         return json.loads(data)
 
 
@@ -288,10 +288,10 @@ class BaseClient:
 
     @staticmethod
     def _encode_json(body: Any) -> bytes:
-        # orjson only encodes 64-bit-range ints; fall back to the stdlib json
+        # meteorjson only encodes 64-bit-range ints; fall back to the stdlib json
         # encoder for anything it cannot handle, matching v3 behaviour.
         try:
-            return orjson.dumps(body)
+            return meteorjson.dumps(body)
         except TypeError:
             return json.dumps(body).encode("utf-8")
 

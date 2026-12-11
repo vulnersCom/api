@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -19,7 +19,7 @@ REFERENCES = "https://vulners.com/api/v4/search/references"
 
 
 def _v3(payload: object, status: int = 200) -> httpx.Response:
-    return httpx.Response(status, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(status, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 def _refs_page(
@@ -27,7 +27,7 @@ def _refs_page(
 ) -> httpx.Response:
     by_type = {"exploitdb": 2, "nessus": 3} if by_type is None else by_type
     body = {"total": total, "totalByType": by_type, "references": references}
-    return httpx.Response(200, content=orjson.dumps({"result": body}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": body}))
 
 
 class TestDocumentsSync:
@@ -40,7 +40,7 @@ class TestDocumentsSync:
             bulletin = client.documents.get("CVE-2099-1", fields=["id"])
         assert isinstance(bulletin, Bulletin)
         assert bulletin.id == "CVE-2099-1"
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "id": ["CVE-2099-1"],
             "references": False,
             "fields": ["id"],
@@ -61,7 +61,7 @@ class TestDocumentsSync:
             docs = client.documents.get_many(["A", "B"], references=True)
         assert set(docs) == {"A", "B"}
         assert docs["A"].id == "A"
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["id"] == ["A", "B"]
         assert body["references"] is True
 
@@ -84,7 +84,7 @@ class TestDocumentsSync:
             refs = client.documents.references("CVE-2099-1", fields=["id"])
         assert set(refs) == {"zdt"}
         assert [b.id for b in refs["zdt"]] == ["1337DAY-ID-1"]
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["references"] is True
         assert body["fields"] == ["id"]
 
@@ -203,7 +203,7 @@ class TestListReferencesSync:
     @respx.mock
     def test_malformed_body_is_an_empty_last_page(self):
         respx.get(REFERENCES).mock(
-            return_value=httpx.Response(200, content=orjson.dumps({"result": "garbage"}))
+            return_value=httpx.Response(200, content=meteorjson.dumps({"result": "garbage"}))
         )
         with Vulners(KEY) as client:
             page = client.documents.list_references("X")
@@ -215,7 +215,7 @@ class TestListReferencesSync:
         respx.get(REFERENCES).mock(
             return_value=httpx.Response(
                 404,
-                content=orjson.dumps(
+                content=meteorjson.dumps(
                     {"result": "error", "data": {"error": "Bulletin not found", "errorCode": 227}}
                 ),
             )

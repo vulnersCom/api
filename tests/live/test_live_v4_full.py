@@ -278,11 +278,11 @@ class TestAudit:
         )
 
     def test_sbom_audit(self, live_v4, tmp_path):
-        import orjson
+        import meteorjson
 
         sbom = tmp_path / "sbom.json"
         sbom.write_bytes(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "bomFormat": "CycloneDX",
                     "specVersion": "1.5",

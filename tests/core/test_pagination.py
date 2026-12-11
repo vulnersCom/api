@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -126,12 +126,12 @@ class TestAsyncSearchPageCursor:
 
 
 def _search_handler(request: httpx.Request) -> httpx.Response:
-    body = orjson.loads(request.content)
+    body = meteorjson.loads(request.content)
     skip, size = body["skip"], body["size"]
     total = 250
     ids = [f"CVE-{i}" for i in range(skip, min(skip + size, total))]
     data = {"search": [{"_source": {"id": i}} for i in ids], "total": total}
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": data}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": data}))
 
 
 class TestQueryIntegration:

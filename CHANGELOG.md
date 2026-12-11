@@ -11,6 +11,19 @@ the commit log. Only the v3 series is covered in detail.
 
 ## [Unreleased]
 
+## [4.6.1] - 2026-12-11
+
+### Security
+
+- The SDK now depends on [`meteorjson`](https://github.com/trailofbits/meteorjson) instead of
+  `orjson`. Trail of Bits disclosed vulnerabilities in `orjson` up to 3.13.0 on 2026-12-10 that
+  have no fixed `orjson` release: code execution while serializing untrusted data, and a
+  process-wide key cache with a weak hash that lets crafted JSON change how later `loads()` calls
+  parse object keys — including calls made by other code in the same process. `meteorjson` is
+  their fork with the fixes applied; it keeps the `orjson` API, and request bodies and decoded
+  responses are byte-for-byte the same. `vulners.base.orjson` stays importable and now refers to
+  `meteorjson`. Code of your own that imports `orjson` is not changed by this release.
+
 ## [4.6.0] - 2026-12-11
 
 ### Added
@@ -20,7 +33,7 @@ the commit log. Only the v3 series is covered in detail.
   raw software strings such as `"nginx 1.18.0"` to a version-agnostic CPE plus package URLs;
   `construct` builds a full CPE with the version, update, edition and platform parsed out of the
   string. Both return one entry per string, in request order, and are **billed one credit per
-  submitted string**, so the batch size (1–64 and 1–10) and each string's length (1–512
+  submitted string**, so the batch size (1â64 and 1â10) and each string's length (1â512
   characters after trimming) are checked before anything is sent.
 
 - The bulletin data model is resampled against the live API: **293 collections across 19
@@ -29,12 +42,12 @@ the commit log. Only the v3 series is covered in detail.
   coordinated-disclosure records, which credits the finding to a `researcher` and the
   `harness` that found it and can pin the `introducedYear` of the flaw. Eighteen newly served
   fields gained descriptions, among them CISA KEV's `forensicTriage` and Rapid7's exploitation
-  flags (`exploitedInWild`, `hasPoc`, `hasMetasploitModule`, `msfModuleCount`, …).
+  flags (`exploitedInWild`, `hasPoc`, `hasMetasploitModule`, `msfModuleCount`, â¦).
 
 ### Changed
 
 - Vulners split its single `osv` collection into ~50 per-source ones (`osv_ghsa`, `osv_debian`,
-  `osv_ubuntu`, `osv_pysec`, `osv_rustsec`, `osv_mal`, …). `type:osv` matches nothing
+  `osv_ubuntu`, `osv_pysec`, `osv_rustsec`, `osv_mal`, â¦). `type:osv` matches nothing
   server-side now, and `OsvBulletin` is gone from the generated models in favour of one class
   per OSV source. No public symbol changes: these per-collection classes live in the private
   `_models` package and are selected for you while a payload is parsed, with the family model
@@ -42,9 +55,9 @@ the commit log. Only the v3 series is covered in detail.
 
 ### Documentation
 
-- `dev-tools/README.md` described a model layout that no longer exists — a lazy factory reading
+- `dev-tools/README.md` described a model layout that no longer exists â a lazy factory reading
   a generated `_collections_data.py`, with hand-written base and family models. It now matches
-  the generator that replaced it, where every layer of the `base → family → type` hierarchy is
+  the generator that replaced it, where every layer of the `base â family â type` hierarchy is
   emitted as real classes and only the selection runtime and the field descriptions are
   hand-written.
 
@@ -53,8 +66,8 @@ the commit log. Only the v3 series is covered in detail.
 ### Changed
 
 - The `mcp` extra accepts fastmcp 4 (`fastmcp>=2.0,<5`) and the lock moves to 4.1.4, over the
-  official `mcp` 2.3.0 SDK. Note what that pulls in: fastmcp now rides on `httpx2` — the
-  httpx 2.x line, published under that name by Pydantic — so `pip install vulners[mcp]` ends up
+  official `mcp` 2.3.0 SDK. Note what that pulls in: fastmcp now rides on `httpx2` â the
+  httpx 2.x line, published under that name by Pydantic â so `pip install vulners[mcp]` ends up
   with two HTTP stacks, fastmcp's httpx2 next to the httpx 0.28 this SDK uses itself. The MCP
   server's own surface is unchanged, and `vulners` without the extra is untouched.
 
@@ -63,7 +76,7 @@ the commit log. Only the v3 series is covered in detail.
 - The 100% branch-coverage gate no longer fails at random. The "a sibling range failed, skip
   queued work" branch in `_ranges_async` was reached only when the event loop happened to
   interleave the real transport's I/O a particular way: it missed in roughly half of local runs
-  — on the previous dependency set too — which made `make cov` and the CI coverage job a coin
+  â on the previous dependency set too â which made `make cov` and the CI coverage job a coin
   flip. A new test drives that path through a stubbed fetch that yields exactly once, so a
   single connection slot makes the skip the scheduler's only possible outcome.
 
@@ -71,10 +84,10 @@ the commit log. Only the v3 series is covered in detail.
 
 - Every locked dependency is at its newest release: 63 upgraded, 6 added, 14 removed. The
   reproducibility cutoff moved with them, and now sits at midnight UTC of the refresh day
-  rather than a date months back — still a fixed point, so the lock resolves identically
+  rather than a date months back â still a fixed point, so the lock resolves identically
   everywhere, but it leaves a one-day quarantine instead of admitting a release the hour it
   appears. Notable majors: mypy 2.4.1, pytest 9.2.0, ruff 0.17.3, msgspec 0.22, rich 15,
-  python-dateutil 3, pymdown-extensions 12 — all green with no source changes.
+  python-dateutil 3, pymdown-extensions 12 â all green with no source changes.
 - Supply-chain review of the refreshed tree, since a bulk upgrade is where a hijacked release
   would arrive: every artifact resolves from pypi.org and is pinned by sha256; OSV reports no
   advisory against any locked version except dnspython on the Python 3.10 leg (noted above);
@@ -86,34 +99,34 @@ the commit log. Only the v3 series is covered in detail.
   same maintainers as `mcp`, `truststore` is Seth Larson's, `tzdata` is the Python org's.
 - `codegen` is now declared conflicting with the `test` group as well as the `mcp` extra.
   Without that second pair the universal resolution has to satisfy unasyncd's `rich>=13.6,<13.7`
-  and pytest-codspeed at once, and silently settles on pytest-codspeed 2.2.1 — three majors back,
+  and pytest-codspeed at once, and silently settles on pytest-codspeed 2.2.1 â three majors back,
   dragging in `filelock`, which currently has a cluster of open advisories with no fixed release.
   With the conflict declared, the benchmark tooling stays at 5.0.3 and filelock leaves the tree.
 - The uv toolchain is current too: the `uv_build` band moves to `>=0.13.1,<0.14` (it has to
   contain every uv that builds the project, or uv warns that the running version falls outside
   it) and the uv that CI installs through setup-uv moves from 0.11.30 to 0.13.6. Both were
-  verified against the refreshed lock — 0.11.30, 0.13.1 and 0.13.6 all read it and
-  `sync --locked` succeeds — so the lock's bumped revision does not strand an older uv.
-- Pinned GitHub Actions are at their newest releases: `actions/checkout` v4.3.1 → v7.0.1, which
-  clears the last Node 20 deprecation warning from every job, and `astral-sh/setup-uv` → v10.3.3.
+  verified against the refreshed lock â 0.11.30, 0.13.1 and 0.13.6 all read it and
+  `sync --locked` succeeds â so the lock's bumped revision does not strand an older uv.
+- Pinned GitHub Actions are at their newest releases: `actions/checkout` v4.3.1 â v7.0.1, which
+  clears the last Node 20 deprecation warning from every job, and `astral-sh/setup-uv` â v10.3.3.
   checkout v7 also refuses to check out a fork PR under `pull_request_target` / `workflow_run`;
   no workflow here uses either trigger.
 - The nightly pre-release dependency probe is green again. Two newer test-tool releases
-  tripped the warnings-as-errors gate before a single test ran: the anyio pytest plugin —
+  tripped the warnings-as-errors gate before a single test ran: the anyio pytest plugin â
   auto-loaded only because anyio is a transitive httpx dependency, and unused here, as async
-  tests run on pytest-asyncio — imports the `_pytest.python.CallSpec2` alias that pytest 9.2
+  tests run on pytest-asyncio â imports the `_pytest.python.CallSpec2` alias that pytest 9.2
   renamed, and pytest-asyncio 1.4.1 warns while `asyncio_default_fixture_loop_scope` is unset.
   The unused plugin is no longer loaded (`-p no:anyio`), and the fixture loop scope is now set
-  explicitly to `function` — pytest-asyncio's announced future default, and already the scope of
+  explicitly to `function` â pytest-asyncio's announced future default, and already the scope of
   the suite's only async fixture. The warnings-as-errors gate itself is unchanged.
 - The `anyio<4.14` development constraint is gone, replaced by a `unasyncd>=0.10.1` floor in the
   `codegen` group. The constraint existed because anyio's `Path.parent` rebuilds the instance as
-  `type(self)(..., limiter=...)`, which unasyncd 0.8.1's `File` subclass rejects — so the fix
+  `type(self)(..., limiter=...)`, which unasyncd 0.8.1's `File` subclass rejects â so the fix
   belonged to unasyncd, not to a future anyio release (0.8.1 still crashes on anyio 4.15.1, while
   0.10.1 regenerates all 15 mirrored files cleanly). That floor pulls `rich>=13.6,<13.7`, which
-  fastmcp cannot share, so `codegen` and the `mcp` extra are now declared conflicting — they are
-  never installed together — and uv resolves each on its own. It also brings msgspec 0.21, whose
-  wheels cover 3.10–3.14, retiring the old "run `make unasync` on Python <=3.12" restriction.
+  fastmcp cannot share, so `codegen` and the `mcp` extra are now declared conflicting â they are
+  never installed together â and uv resolves each on its own. It also brings msgspec 0.21, whose
+  wheels cover 3.10â3.14, retiring the old "run `make unasync` on Python <=3.12" restriction.
 
 ### Security
 
@@ -122,28 +135,28 @@ the commit log. Only the v3 series is covered in detail.
   not), and under the reproducibility cutoff in `[tool.uv]` no upgrade of these packages resolves
   to the patched release anyway, so there was no bump for it to open. Each package is lifted
   individually, as that cutoff's convention prescribes.
-  - `brotli` 1.2.0 → 1.2.1: out-of-bounds write in the Brotli decoder, which this SDK runs on
+  - `brotli` 1.2.0 â 1.2.1: out-of-bounds write in the Brotli decoder, which this SDK runs on
     every response a server answers with `Content-Encoding: br`. The declared floor moved with it
     (`brotli>=1.2.1`), so a fresh install can no longer resolve the vulnerable release either.
-  - `certifi` 2026.7.22 → 2026.10.23: the older bundle ships emSign root CAs whose intermediate
+  - `certifi` 2026.7.22 â 2026.10.23: the older bundle ships emSign root CAs whose intermediate
     CA keys were compromised.
-  - `anyio` 4.13.0 → 4.14.2: `TLSStream` encoded host names with IDNA 2003, enabling certificate
+  - `anyio` 4.13.0 â 4.14.2: `TLSStream` encoded host names with IDNA 2003, enabling certificate
     spoofing. See the constraint removal above for why the lock had been held below the fix.
-  - `authlib` 1.7.2 → 1.9.1: empty JWS signatures accepted on JSON deserialization, and empty
-    HMAC keys accepted at verification — either one allows signature forgery.
-  - `mcp` 1.29.0 → 1.30.0, `fastmcp` 3.4.7 → 3.4.11, `opentelemetry-api` 1.44.0 → 1.45.1.
-  - `dnspython` 2.8.0 → 2.9.0 (excessive CPU in `dns.name.from_wire_parser`) on Python 3.11+
+  - `authlib` 1.7.2 â 1.9.1: empty JWS signatures accepted on JSON deserialization, and empty
+    HMAC keys accepted at verification â either one allows signature forgery.
+  - `mcp` 1.29.0 â 1.30.0, `fastmcp` 3.4.7 â 3.4.11, `opentelemetry-api` 1.44.0 â 1.45.1.
+  - `dnspython` 2.8.0 â 2.9.0 (excessive CPU in `dns.name.from_wire_parser`) on Python 3.11+
     only; upstream's fix requires 3.11, so the 3.10 leg of the lock stays on 2.8.0.
 - The lock governs this repo's CI and anyone running `uv sync --locked` from a checkout. Installing
   the published package resolves these transitively from PyPI, so end users already picked the
-  patched releases up — except for `brotli`, whose declared floor admitted the vulnerable version
+  patched releases up â except for `brotli`, whose declared floor admitted the vulnerable version
   until now and is the one piece of published metadata this changes.
 
 ## [4.4.0] - 2026-10-15
 
 ### Added
 
-- `documents.list_references(id, *, type=..., limit=20, offset=0, fields=...)` — page through
+- `documents.list_references(id, *, type=..., limit=20, offset=0, fields=...)` â page through
   every bulletin related to `id` through a shared CVE via `GET /api/v4/search/references`.
   Returns a `ReferencesPage` (async: `AsyncReferencesPage`, both importable from `vulners`):
   iterating it fetches the following pages until the relation is exhausted; `total` and
@@ -164,7 +177,7 @@ the commit log. Only the v3 series is covered in detail.
 
 ### Added
 
-- `audit.metadata(registry, name, version)` — look up a package's license and version-range
+- `audit.metadata(registry, name, version)` â look up a package's license and version-range
   metadata via `POST /api/v4/audit/metadata` (public on all plans). Returns a typed
   `PackageMetadata` with `name`, `version`, `range` and `license` (always a list). The SDK
   normalizes the two footguns callers previously handled by hand: `registry` is lower-cased, and
@@ -185,17 +198,17 @@ Support for the Vulners v4 audit API updates.
   `items` (each carrying the fixing package `fixedPackage` and the update `advisories`, which
   list the KBs they `supersedes`) plus `totalPackages`. The deprecated v3 endpoint (flat
   `kbLatest`/`kbMissed`/`cvelist`) is preserved as `audit.kb_audit_v3(os, kb_list)`.
-- `audit.smart(..., fields=[...])` — project which fields each vulnerability carries (e.g.
+- `audit.smart(..., fields=[...])` â project which fields each vulnerability carries (e.g.
   `metrics`, `exploitation`, `cvelist`, `cvelistMetrics`, `epss`); an unknown field is rejected
   by the server with `400`. Each result now also includes `fixedVersion`.
-- `audit.software(..., cvelist_metrics=True)` and `audit.host(..., cvelist_metrics=True)` —
+- `audit.software(..., cvelist_metrics=True)` and `audit.host(..., cvelist_metrics=True)` â
   enrich each finding with per-CVE `cvelist`/`cvelistMetrics`. Results carry the resolving
   `fixed_version`, and the applied projection is echoed in the `X-Vulners-Applied-Options`
   response header.
-- `audit.linux_audit(..., fields=[...])` and `audit.library_audit(..., fields=[...])` — apply
+- `audit.linux_audit(..., fields=[...])` and `audit.library_audit(..., fields=[...])` â apply
   advisory enrichment options (`metrics`, `cvelistMetrics`); the result reports the
   `appliedOptions` that took effect and any `warnings` for unsupported ones.
-- `audit.sbom_audit(..., cvelist_metrics=True)` — sent as a query option (the request body
+- `audit.sbom_audit(..., cvelist_metrics=True)` â sent as a query option (the request body
   carries the uploaded file); the result carries `appliedOptions` and `warnings`.
 
 ### Changed
@@ -209,7 +222,7 @@ Support for the Vulners v4 audit API updates.
 
 ### Added
 
-- `archive.download_getsploit(path, *, connections=8, timeout=...)` — download the
+- `archive.download_getsploit(path, *, connections=8, timeout=...)` â download the
   getsploit exploit database archive to disk over multiple parallel HTTP range
   connections, saturating the link while using constant memory, with an automatic
   fallback to a single stream when the storage does not offer ranges. The write is
@@ -267,20 +280,20 @@ A ground-up modernization that keeps 100% backward compatibility with the v3 API
 - Typed response models (bulletin family hierarchy), `SearchPage` pagination
   with auto-iteration bounded by the 10 000-document search window, and lazy
   streaming of the gzip/zip-compressed JSON-array archive downloads.
-- A structured exception hierarchy (`VulnersError` → `APIError` → …) and
+- A structured exception hierarchy (`VulnersError` â `APIError` â â¦) and
   `with_raw_response` / `with_streaming_response` accessors.
-- `audit.smart()` — the Smart Audit endpoint (`POST /api/v4/audit/smart`).
+- `audit.smart()` â the Smart Audit endpoint (`POST /api/v4/audit/smart`).
 - Subscription and webhook methods accept an optional `api_key` argument naming
   the *owner* of the subscription (sent in the body as `apiKey`), defaulting to
   the client's own key so existing calls stay byte-identical on the wire. A
   privileged key sent in the `X-Api-Key` header can pass a different owner key to
-  manage that key's subscriptions — on the modern `webhooks` and
+  manage that key's subscriptions â on the modern `webhooks` and
   `subscriptions_email` resources and on the legacy `WebhookApi` /
   `SubscriptionApi` compatibility layer.
 - **HTTP/2 on by default.** `h2` is now a core dependency, so the SDK-owned
   transport negotiates HTTP/2 out of the box, multiplexing concurrent API calls
   over one connection. A new `http2` constructor argument (`Vulners` /
-  `AsyncVulners`, default `True`) lets you force HTTP/1.1 with `http2=False` —
+  `AsyncVulners`, default `True`) lets you force HTTP/1.1 with `http2=False` â
   preferable for a huge single-stream archive download, where HTTP/1.1 avoids
   h2's flow-control window overhead. Ignored when a custom `http_client` is
   supplied (set HTTP/2 on that client instead).
@@ -289,8 +302,8 @@ A ground-up modernization that keeps 100% backward compatibility with the v3 API
   so the client advertises `Accept-Encoding: gzip, deflate, br, zstd` and httpx
   decompresses transparently), ISA-L-accelerated gzip inflate (`isal`) on the
   archive hot path, multi-member gzip decoding (no longer truncated at the first
-  member), and multi-member zip streaming (`stream-unzip`) — all as core
-  dependencies with prebuilt wheels for CPython 3.10–3.14. The former `http2`,
+  member), and multi-member zip streaming (`stream-unzip`) â all as core
+  dependencies with prebuilt wheels for CPython 3.10â3.14. The former `http2`,
   `stream-zip` extras are removed (their contents are now core); `mcp` and `otel`
   remain the only extras.
 - Proxy configuration via the `proxy=` argument (a URL or `httpx.Proxy`), plus
@@ -440,7 +453,7 @@ leaks, "garbage returned as success") and add small additive surfaces.
   proxy is configured on httpx 0.28.
 - `SubscriptionV4Api.get` now sends the `subscription_id` query parameter the
   server requires instead of `id` (which returned 400, leaving the method dead).
-  It accepts either `id` or `subscription_id` for convenience — `get("...")`,
+  It accepts either `id` or `subscription_id` for convenience â `get("...")`,
   `get(id=...)` and `get(subscription_id=...)` are equivalent.
 - `import vulners` no longer raises `PackageNotFoundError` when the distribution
   metadata is absent (checkout / PYTHONPATH / vendored / frozen); the version

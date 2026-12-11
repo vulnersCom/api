@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 
 import vulners
@@ -43,7 +43,7 @@ class TestMethodParamMapping:
         assert req.url.path == "/api/v3/search/lucene/"
         assert req.headers["content-type"] == "application/json"
         assert not dict(req.url.params)
-        assert orjson.loads(req.content) == {
+        assert meteorjson.loads(req.content) == {
             "query": "type:synthetic",
             "size": 5,
             "skip": 0,
@@ -75,8 +75,8 @@ class TestPostBodySerialization:
         assert req.method == "POST"
         assert req.headers["content-type"] == "application/json"
         # byte-identical to orjson and semantically equal to the payload
-        assert req.content == orjson.dumps(payload)
-        assert orjson.loads(req.content) == payload
+        assert req.content == meteorjson.dumps(payload)
+        assert meteorjson.loads(req.content) == payload
         assert req.headers["content-length"] == str(len(req.content))
 
     def test_get_body_unaffected(self, api, server):
@@ -311,7 +311,7 @@ class TestApiKeyHandling:
             kb_list=["KB0000001"],
             software=[{"software": "SyntheticSoft", "version": "1.0"}],
         )
-        body = orjson.loads(server.last.content)
+        body = meteorjson.loads(server.last.content)
         assert body == {
             "os": "Windows Server 2099",
             "os_version": "99.0.1",
@@ -411,14 +411,14 @@ class TestContentTypeDispatch:
 
     def test_json_with_charset_success_unwrapped(self, api, server):
         server.enqueue_raw(
-            orjson.dumps({"result": "OK", "data": {"value": 3}}),
+            meteorjson.dumps({"result": "OK", "data": {"value": 3}}),
             "application/json; charset=utf-8",
         )
         assert api._invoke("GET", "/synthetic/charset", {}, ()) == {"value": 3}
 
     def test_json_with_charset_error_raises(self, api, server):
         server.enqueue_raw(
-            orjson.dumps({"result": "error", "data": {"error": "boom"}}),
+            meteorjson.dumps({"result": "error", "data": {"error": "boom"}}),
             "application/json; charset=utf-8",
             status_code=400,
         )
@@ -430,7 +430,7 @@ class TestContentTypeDispatch:
 
     def test_json_content_type_case_insensitive(self, api, server):
         server.enqueue_raw(
-            orjson.dumps({"result": "OK", "data": {"ok": True}}), "Application/JSON"
+            meteorjson.dumps({"result": "OK", "data": {"ok": True}}), "Application/JSON"
         )
         assert api._invoke("GET", "/synthetic/case", {}, ()) == {"ok": True}
 
@@ -464,21 +464,21 @@ class TestContentTypeDispatch:
 
 class TestNonJsonErrorWrapping:
     """A non-JSON error body (or a body mislabelled as JSON) is wrapped in
-    VulnersApiError instead of leaking orjson.JSONDecodeError."""
+    VulnersApiError instead of leaking meteorjson.JSONDecodeError."""
 
     def test_html_body_with_json_content_type_wrapped(self, api, server):
         server.enqueue_raw(b"<html>502 Bad Gateway</html>", "application/json", status_code=502)
         with pytest.raises(VulnersApiError) as excinfo:
             api._invoke("GET", "/synthetic/mislabelled", {}, ())
         assert excinfo.value.http_status == 502
-        assert isinstance(excinfo.value.__cause__, orjson.JSONDecodeError)
+        assert isinstance(excinfo.value.__cause__, meteorjson.JSONDecodeError)
 
     def test_garbage_json_body_at_200_wrapped(self, api, server):
         server.enqueue_raw(b"not json at all", "application/json")
         with pytest.raises(VulnersApiError) as excinfo:
             api._invoke("GET", "/synthetic/garbage", {}, ())
         assert excinfo.value.http_status == 200
-        assert isinstance(excinfo.value.__cause__, orjson.JSONDecodeError)
+        assert isinstance(excinfo.value.__cause__, meteorjson.JSONDecodeError)
 
     def test_garbage_body_at_200_non_json_fallback_wrapped(self, api, server):
         # non-JSON content-type, status 200, unparseable body -> fallback wrap
@@ -486,7 +486,7 @@ class TestNonJsonErrorWrapping:
         with pytest.raises(VulnersApiError) as excinfo:
             api._invoke("GET", "/synthetic/fallback-garbage", {}, ())
         assert excinfo.value.http_status == 200
-        assert isinstance(excinfo.value.__cause__, orjson.JSONDecodeError)
+        assert isinstance(excinfo.value.__cause__, meteorjson.JSONDecodeError)
 
     def test_binary_error_body_no_unicode_error(self, api, server):
         server.enqueue_raw(b"\xff\xfe\x00\x80", "text/plain", status_code=500)
@@ -515,7 +515,7 @@ class TestNonJsonErrorWrapping:
 class TestCompressedContent:
     def test_gzip_content_type_decompressed_and_parsed(self, api, server):
         server.enqueue_raw(
-            gzip.compress(orjson.dumps({"synthetic": True})),
+            gzip.compress(meteorjson.dumps({"synthetic": True})),
             "application/x-gzip-compressed",
         )
         assert api._invoke("GET", "/synthetic/gz", {}, ()) == {"synthetic": True}
@@ -531,7 +531,7 @@ class TestCompressedContent:
     def test_zip_single_file_extracted_and_parsed(self, api, server):
         payload = [{"id": "CVE-2099-0002"}]
         server.enqueue_raw(
-            self._zip_bytes({"synthetic.json": orjson.dumps(payload)}),
+            self._zip_bytes({"synthetic.json": meteorjson.dumps(payload)}),
             "application/x-zip-compressed",
         )
         assert api._invoke("GET", "/synthetic/zip", {}, ()) == payload
@@ -559,7 +559,7 @@ class TestCompressedContent:
             api._invoke("GET", "/synthetic/zip-empty", {}, ())
 
     def test_zipextfile_is_closed(self, api, server, monkeypatch):
-        payload = orjson.dumps({"closed": True})
+        payload = meteorjson.dumps({"closed": True})
         # enqueue (which builds the zip) BEFORE installing the spy, so only the
         # read-side open() inside _invoke is captured
         server.enqueue_raw(

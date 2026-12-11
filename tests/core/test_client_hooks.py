@@ -29,10 +29,10 @@ LUCENE = f"{BASE}/api/v3/search/lucene/"
 
 
 def _ok() -> httpx.Response:
-    import orjson
+    import meteorjson
 
     return httpx.Response(
-        200, content=orjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
+        200, content=meteorjson.dumps({"result": "OK", "data": {"search": [], "total": 0}})
     )
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -16,7 +16,7 @@ KEY = "SYNTHETIC-TEST-KEY"
 
 
 def _envelope(data: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": data}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": data}))
 
 
 def _search_data(*ids: str) -> dict:
@@ -40,7 +40,7 @@ class TestSyncSearch:
         assert all(isinstance(b, Bulletin) for b in page)
         req = route.calls.last.request
         assert req.method == "POST"
-        assert orjson.loads(req.content) == {
+        assert meteorjson.loads(req.content) == {
             "query": "ssh",
             "size": 10,
             "skip": 0,
@@ -55,7 +55,7 @@ class TestSyncSearch:
         )
         with Vulners(KEY) as client:
             client.search.query("ssh", fields=["id", "title"])
-        assert orjson.loads(route.calls.last.request.content)["fields"] == ["id", "title"]
+        assert meteorjson.loads(route.calls.last.request.content)["fields"] == ["id", "title"]
 
     @respx.mock
     def test_query_default_fields_are_compact(self):
@@ -66,7 +66,7 @@ class TestSyncSearch:
         )
         with Vulners(KEY) as client:
             client.search.query("ssh")
-        sent = orjson.loads(route.calls.last.request.content)["fields"]
+        sent = meteorjson.loads(route.calls.last.request.content)["fields"]
         assert sent == list(DEFAULT_SEARCH_FIELDS)
         assert "sourceData" not in sent
         assert "description" not in sent
@@ -128,7 +128,7 @@ class TestAsyncSearch:
 
         assert page.total == 1
         assert page.data[0].id == "CVE-2099-1"
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "query": "ssh",
             "size": 5,
             "skip": 0,
@@ -152,7 +152,7 @@ class TestAsyncSearch:
 
 
 def _v4(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": payload}))
 
 
 class TestSearchExploits:
@@ -163,7 +163,7 @@ class TestSearchExploits:
         route = respx.post(self.LUCENE).mock(return_value=_envelope(_search_data()))
         with Vulners(KEY) as client:
             client.search.exploits("CVE-2021-44228")
-        sent = orjson.loads(route.calls.last.request.content)["query"]
+        sent = meteorjson.loads(route.calls.last.request.content)["query"]
         assert sent == 'bulletinFamily:exploit AND ("CVE-2021-44228")'
 
     @respx.mock
@@ -171,7 +171,7 @@ class TestSearchExploits:
         route = respx.post(self.LUCENE).mock(return_value=_envelope(_search_data()))
         with Vulners(KEY) as client:
             client.search.exploits("wordpress", limit=5, offset=1)
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["query"] == "bulletinFamily:exploit AND (wordpress)"
         assert body["size"] == 5
         assert body["skip"] == 1
@@ -181,7 +181,7 @@ class TestSearchExploits:
         route = respx.post(self.LUCENE).mock(return_value=_envelope(_search_data()))
         with Vulners(KEY) as client:
             client.search.exploits("CVE-2021-44228", lucene=True)
-        sent = orjson.loads(route.calls.last.request.content)["query"]
+        sent = meteorjson.loads(route.calls.last.request.content)["query"]
         assert sent == "bulletinFamily:exploit AND (CVE-2021-44228)"
 
     def test_exploit_search_query_helper(self):
@@ -213,7 +213,7 @@ class TestSearchCollectionsAndDelegates:
         )
         with Vulners(KEY) as client:
             assert client.search.autocomplete("type") == ["type:cve"]
-        assert orjson.loads(route.calls.last.request.content) == {"query": "type"}
+        assert meteorjson.loads(route.calls.last.request.content) == {"query": "type"}
 
     @respx.mock
     def test_suggest_delegate(self):
@@ -222,7 +222,7 @@ class TestSearchCollectionsAndDelegates:
         )
         with Vulners(KEY) as client:
             assert client.search.suggest("type") == ["cve", "nessus"]
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "fieldName": "type",
             "type": "distinct",
         }
@@ -283,7 +283,7 @@ class TestSearchMatchConstruct:
         with Vulners(KEY) as client:
             out = client.search.match(["nginx 1.18.0"])
         assert out == [_MATCH_ITEM]
-        assert orjson.loads(route.calls.last.request.content) == {"queries": ["nginx 1.18.0"]}
+        assert meteorjson.loads(route.calls.last.request.content) == {"queries": ["nginx 1.18.0"]}
 
     @respx.mock
     def test_construct_wire_and_parse(self):
@@ -293,7 +293,7 @@ class TestSearchMatchConstruct:
         with Vulners(KEY) as client:
             out = client.search.construct(("Microsoft Exchange Server 2019 CU12",))
         assert out == [_CONSTRUCT_ITEM]
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "queries": ["Microsoft Exchange Server 2019 CU12"]
         }
 
@@ -330,7 +330,7 @@ class TestSearchMatchConstruct:
             with pytest.raises(ValueError, match="1 to 512"):
                 call(["   "])
         assert route.call_count == 1
-        assert orjson.loads(route.calls.last.request.content) == {"queries": [padded]}
+        assert meteorjson.loads(route.calls.last.request.content) == {"queries": [padded]}
 
     @respx.mock
     async def test_match_and_construct_async(self):

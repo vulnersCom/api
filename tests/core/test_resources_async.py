@@ -14,7 +14,7 @@ import zipfile
 from datetime import datetime, timezone
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 import respx
 
@@ -26,27 +26,27 @@ BASE = "https://vulners.com"
 
 
 def _v3(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": "OK", "data": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": "OK", "data": payload}))
 
 
 def _zip_json(payload: object, name: str = "distributive.json") -> httpx.Response:
     """A single-member zip carrying ``payload`` as JSON — the distributive wire."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(name, orjson.dumps(payload))
+        archive.writestr(name, meteorjson.dumps(payload))
     return httpx.Response(
         200, content=buf.getvalue(), headers={"content-type": "application/zip"}
     )
 
 
 def _v4(payload: object) -> httpx.Response:
-    return httpx.Response(200, content=orjson.dumps({"result": payload}))
+    return httpx.Response(200, content=meteorjson.dumps({"result": payload}))
 
 
 def _gzip_json(payload: object) -> httpx.Response:
     return httpx.Response(
         200,
-        content=gzip.compress(orjson.dumps(payload)),
+        content=gzip.compress(meteorjson.dumps(payload)),
         headers={"content-type": "application/x-gzip-compressed"},
     )
 
@@ -68,7 +68,7 @@ class TestAuditAsyncFull:
                 catalog="extended",
                 cvelist_metrics=True,
             )
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body == {
             "software": ["curl 8.11.1"],
             "match": "partial",
@@ -92,7 +92,7 @@ class TestAuditAsyncFull:
                 config=["c1"],
                 cvelist_metrics=True,
             )
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["application"] == "app"
         assert body["operating_system"] == "ubuntu"
         assert body["hardware"] == "hw"
@@ -106,7 +106,7 @@ class TestAuditAsyncFull:
         async with AsyncVulners(KEY) as client:
             out = await client.audit.os_audit(os="ubuntu", version="22.04", packages=["bash 5.1"])
         assert out == {"ok": 1}
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "os": "ubuntu",
             "version": "22.04",
             "package": ["bash 5.1"],
@@ -123,7 +123,7 @@ class TestAuditAsyncFull:
                 os_arch="amd64",
                 fields=["metrics"],
             )
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["osName"] == "ubuntu"
         assert body["osArch"] == "amd64"
         assert body["fields"] == ["metrics"]
@@ -135,7 +135,7 @@ class TestAuditAsyncFull:
             await client.audit.library_audit(
                 packages=["pkg:pypi/requests@2.0"], cvelist_metrics=True
             )
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["packages"] == ["pkg:pypi/requests@2.0"]
         assert body["cvelistMetrics"] is True
 
@@ -158,8 +158,8 @@ class TestAuditAsyncFull:
         async with AsyncVulners(KEY) as client:
             await client.audit.cve_audit("CVE-2099-1")
             await client.audit.cve_batch_audit(["CVE-2099-1", "CVE-2099-2"])
-        assert orjson.loads(r1.calls.last.request.content) == {"cve": "CVE-2099-1"}
-        assert orjson.loads(r2.calls.last.request.content) == {
+        assert meteorjson.loads(r1.calls.last.request.content) == {"cve": "CVE-2099-1"}
+        assert meteorjson.loads(r2.calls.last.request.content) == {
             "cve": ["CVE-2099-1", "CVE-2099-2"]
         }
 
@@ -170,7 +170,7 @@ class TestAuditAsyncFull:
             await client.audit.kb_audit(
                 "Windows 10", ["KB5028166"], os_version="10.0.19045", fields=["metrics"]
             )
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "osName": "Windows 10",
             "kbList": ["KB5028166"],
             "osVersion": "10.0.19045",
@@ -182,7 +182,7 @@ class TestAuditAsyncFull:
         route = respx.post(f"{BASE}/api/v3/audit/kb/").mock(return_value=_v3({}))
         async with AsyncVulners(KEY) as client:
             await client.audit.kb_audit_v3("Windows 10", ["KB5028166"])
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "os": "Windows 10",
             "kbList": ["KB5028166"],
         }
@@ -200,7 +200,7 @@ class TestAuditAsyncFull:
         assert isinstance(out, PackageMetadata)
         assert out.license == ["Apache-2.0"]
         assert out.found is True
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "registry": "maven",
             "name": "com.google.guava:guava",
             "version": "30.0-jre",
@@ -214,7 +214,7 @@ class TestAuditAsyncFull:
         async with AsyncVulners(KEY) as client:
             out = await client.audit.metadata("PyPI", "requests", "2.28.0")
         assert out.found is False
-        assert orjson.loads(route.calls.last.request.content)["registry"] == "pypi"
+        assert meteorjson.loads(route.calls.last.request.content)["registry"] == "pypi"
 
     @respx.mock
     async def test_win_audit_echoes_key(self):
@@ -227,7 +227,7 @@ class TestAuditAsyncFull:
                 software=[{"software": "Edge", "version": "1.0"}],
                 platform="x86",
             )
-        body = orjson.loads(route.calls.last.request.content)
+        body = meteorjson.loads(route.calls.last.request.content)
         assert body["apiKey"] == KEY
         assert body["platform"] == "x86"
 
@@ -239,7 +239,7 @@ class TestAuditAsyncFull:
         async with AsyncVulners(KEY) as client:
             out = await client.audit.smart(["nginx 1.25"], catalog="extended", fields=["metrics"])
             assert out[0]["input"] == "nginx"
-            assert orjson.loads(route.calls.last.request.content) == {
+            assert meteorjson.loads(route.calls.last.request.content) == {
                 "software": ["nginx 1.25"],
                 "catalog": "extended",
                 "fields": ["metrics"],
@@ -356,7 +356,7 @@ class TestMiscAsyncFull:
         async with AsyncVulners(KEY) as client:
             out = await client.misc.get_suggestion("type")
         assert out == [{"value": "a"}]
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "fieldName": "type",
             "type": "distinct",
         }
@@ -389,7 +389,7 @@ class TestReportAsyncFull:
         url = f"{BASE}/api/v3/reports/vulnsreport"
         route = respx.post(url).mock(
             return_value=httpx.Response(
-                200, content=orjson.dumps({"result": "OK", "data": {"report": [{"id": 1}]}})
+                200, content=meteorjson.dumps({"result": "OK", "data": {"report": [{"id": 1}]}})
             )
         )
         async with AsyncVulners(KEY) as client:
@@ -455,7 +455,7 @@ class TestSubscriptionsAsyncFull:
         )
         async with AsyncVulners(KEY) as client:
             await client.subscriptions_email.add(query="ssh", email="a@b.c", crontab="0 0 * * *")
-        assert orjson.loads(route.calls.last.request.content) == {
+        assert meteorjson.loads(route.calls.last.request.content) == {
             "query": "ssh",
             "email": "a@b.c",
             "format": "html",
@@ -473,10 +473,10 @@ class TestSubscriptionsAsyncFull:
                 "s1", format="json", crontab="* * * * *", active="yes"
             )
             await client.subscriptions_email.delete("s1")
-        ebody = orjson.loads(edit.calls.last.request.content)
+        ebody = meteorjson.loads(edit.calls.last.request.content)
         assert ebody["format"] == "json"
         assert ebody["active"] == "yes"
-        assert orjson.loads(dele.calls.last.request.content) == {
+        assert meteorjson.loads(dele.calls.last.request.content) == {
             "subscriptionid": "s1",
             "apiKey": KEY,
         }
@@ -516,7 +516,7 @@ class TestSubscriptionsV4AsyncFull:
                 is_active=False,
             )
             await client.subscriptions.delete("s1")
-        body = orjson.loads(upd.calls.last.request.content)
+        body = meteorjson.loads(upd.calls.last.request.content)
         assert body["id"] == "s1"
         assert body["licenseId"] == "lic-1"
         assert body["bulletin_fields"] == ["title"]
@@ -547,9 +547,9 @@ class TestWebhooksAsyncFull:
             await client.webhooks.enable("w1", False)
             await client.webhooks.delete("w1")
         assert lst.called
-        assert orjson.loads(add.calls.last.request.content) == {"query": "ssh", "apiKey": KEY}
-        assert orjson.loads(edit.calls.last.request.content)["active"] == "false"
-        assert orjson.loads(dele.calls.last.request.content)["subscriptionid"] == "w1"
+        assert meteorjson.loads(add.calls.last.request.content) == {"query": "ssh", "apiKey": KEY}
+        assert meteorjson.loads(edit.calls.last.request.content)["active"] == "false"
+        assert meteorjson.loads(dele.calls.last.request.content)["subscriptionid"] == "w1"
 
     @respx.mock
     async def test_read_newest_only_default(self):
@@ -603,9 +603,10 @@ class TestVscannerAsyncFull:
             await client.vscanner.projects.delete(PID)
             await client.vscanner.projects.statistics(PID, stat=["total_hosts", "unique_cve"])
         assert (
-            orjson.loads(create.calls.last.request.content)["notification"]["period"] == "daily"
+            meteorjson.loads(create.calls.last.request.content)["notification"]["period"]
+            == "daily"
         )
-        assert orjson.loads(put.calls.last.request.content)["result_expire_in"] is None
+        assert meteorjson.loads(put.calls.last.request.content)["result_expire_in"] is None
         assert dele.called
         assert "stat=total_hosts" in str(stat.calls.last.request.url)
 
@@ -640,8 +641,8 @@ class TestVscannerAsyncFull:
             await client.vscanner.projects.tasks.start(PID, TID)
             await client.vscanner.projects.tasks.delete(PID, TID)
         assert lst.called
-        assert orjson.loads(create.calls.last.request.content)["name"] == "t"
-        assert orjson.loads(put.calls.last.request.content)["name"] == "t2"
+        assert meteorjson.loads(create.calls.last.request.content)["name"] == "t"
+        assert meteorjson.loads(put.calls.last.request.content)["name"] == "t2"
         assert start.called and dele.called
 
     @respx.mock
@@ -709,7 +710,7 @@ class TestSearchAsyncFull:
         async with AsyncVulners(KEY) as client:
             page = await client.search.query("ssh", fields=["id", "title"])
         assert page.total == 1
-        assert orjson.loads(route.calls.last.request.content)["fields"] == ["id", "title"]
+        assert meteorjson.loads(route.calls.last.request.content)["fields"] == ["id", "title"]
 
     @respx.mock
     async def test_get_bulletin_found_missing_and_multi(self):
@@ -767,8 +768,8 @@ class TestAsyncOmitAndEdgeBranches:
         async with AsyncVulners(KEY) as client:
             await client.subscriptions_email.add(query="ssh", email="a@b.c")
             await client.subscriptions_email.edit("s1", active="yes")
-        assert "crontab" not in orjson.loads(add.calls.last.request.content)
-        ebody = orjson.loads(edit.calls.last.request.content)
+        assert "crontab" not in meteorjson.loads(add.calls.last.request.content)
+        ebody = meteorjson.loads(edit.calls.last.request.content)
         assert "format" not in ebody and "crontab" not in ebody
 
     @respx.mock
@@ -780,7 +781,7 @@ class TestAsyncOmitAndEdgeBranches:
             await client.vscanner.projects.create(
                 name="p", license_id=PID, notification=client.vscanner.disabled_notification()
             )
-        assert "result_expire_in" not in orjson.loads(create.calls.last.request.content)
+        assert "result_expire_in" not in meteorjson.loads(create.calls.last.request.content)
 
     async def test_vscanner_screenshot_excessive_encoding_rejected(self):
         # "%" + "25"*45 decodes one "25" per unquote pass (>40), never stabilizing
@@ -804,10 +805,10 @@ class TestSearchAdditionsAsync:
         route = respx.post(self.LUCENE).mock(return_value=_v3({"search": [], "total": 0}))
         async with AsyncVulners(KEY) as client:
             await client.search.exploits("CVE-2021-44228")
-            sent = orjson.loads(route.calls.last.request.content)["query"]
+            sent = meteorjson.loads(route.calls.last.request.content)["query"]
             assert sent == 'bulletinFamily:exploit AND ("CVE-2021-44228")'
             await client.search.exploits("wordpress", lucene=True)
-            sent = orjson.loads(route.calls.last.request.content)["query"]
+            sent = meteorjson.loads(route.calls.last.request.content)["query"]
             assert sent == "bulletinFamily:exploit AND (wordpress)"
 
     @respx.mock
@@ -827,8 +828,8 @@ class TestSearchAdditionsAsync:
             assert await client.search.suggest("type") == ["cve"]
             assert await client.search.cpe("nginx", vendor="f5") == [{"cpe": "x"}]
             assert await client.search.web_vulns() == {"rules": []}
-        assert orjson.loads(auto.calls.last.request.content) == {"query": "type"}
-        assert orjson.loads(suggest.calls.last.request.content)["fieldName"] == "type"
+        assert meteorjson.loads(auto.calls.last.request.content) == {"query": "type"}
+        assert meteorjson.loads(suggest.calls.last.request.content)["fieldName"] == "type"
         assert cpe.calls.last.request.url.params["vendor"] == "f5"
 
     @respx.mock

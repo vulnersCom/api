@@ -23,7 +23,7 @@ pip install vulners
 
 Requires **Python 3.10+**. A plain `pip install vulners` ships everything needed for fast,
 modern transport out of the box — [`httpx`](https://www.python-httpx.org/),
-[`pydantic`](https://docs.pydantic.dev/), [`orjson`](https://github.com/ijl/orjson), HTTP/2
+[`pydantic`](https://docs.pydantic.dev/), [`meteorjson`](https://github.com/trailofbits/meteorjson) (a fork of `orjson`), HTTP/2
 (`h2`, on by default), response compression (`brotli`/`zstandard`), ISA-L-accelerated gzip
 (`isal`) and multi-member zip streaming (`stream-unzip`) — all with prebuilt wheels, so there
 is no build step. Optional extras:

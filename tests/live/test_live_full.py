@@ -30,7 +30,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-import orjson
+import meteorjson
 import pytest
 
 import vulners
@@ -283,7 +283,7 @@ class TestAudit:
     def test_sbom_audit(self, live_api, tmp_path):
         sbom = tmp_path / "sbom.json"
         sbom.write_bytes(
-            orjson.dumps(
+            meteorjson.dumps(
                 {
                     "bomFormat": "CycloneDX",
                     "specVersion": "1.5",

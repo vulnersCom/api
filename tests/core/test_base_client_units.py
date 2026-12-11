@@ -12,7 +12,7 @@ import io
 import zipfile
 
 import httpx
-import orjson
+import meteorjson
 import pytest
 
 from vulners._base_client import (
@@ -108,7 +108,7 @@ class TestBuildRequest:
     def test_encode_json_fallback_for_big_int(self):
         # orjson rejects ints beyond 64-bit range; the json fallback handles them.
         out = BaseClient._encode_json({"n": 2**70})
-        assert orjson.loads(out) == {"n": 2**70}
+        assert meteorjson.loads(out) == {"n": 2**70}
 
 
 class TestProcessResponse:
@@ -178,7 +178,7 @@ class TestProcessResponse:
     def test_json_error_envelope_in_200(self):
         c = _client()
         spec = RequestSpec("GET", "/x")
-        body = orjson.dumps({"result": "error", "data": {"error": "bad", "errorCode": 104}})
+        body = meteorjson.dumps({"result": "error", "data": {"error": "bad", "errorCode": 104}})
         with pytest.raises(BadRequestError):
             c._process_response(spec, self._resp(content=body), body)
 
@@ -385,7 +385,7 @@ class TestRaiseStreamError:
         c = _client()
         resp = httpx.Response(500, headers={"content-type": "application/json"})
         with pytest.raises(InternalServerError):
-            c._raise_stream_error(resp, orjson.dumps({"error": "boom"}))
+            c._raise_stream_error(resp, meteorjson.dumps({"error": "boom"}))
 
     def test_invalid_json_body(self):
         c = _client()

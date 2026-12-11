@@ -11,6 +11,8 @@ the commit log. Only the v3 series is covered in detail.
 
 ## [Unreleased]
 
+## [4.6.1] - 2026-12-11
+
 ### Security
 
 - The SDK now depends on [`meteorjson`](https://github.com/trailofbits/meteorjson) instead of

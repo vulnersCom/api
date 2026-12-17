@@ -68,6 +68,7 @@ _KB_V4 = RequestSpec("POST", "/api/v4/audit/kb", body_mode="json", unwrap=("resu
 _KB_V3 = RequestSpec("POST", "/api/v3/audit/kb/", body_mode="json", unwrap=("data",))
 _WINAUDIT = RequestSpec("POST", "/api/v3/audit/winaudit/", body_mode="json", unwrap=("data",))
 _SMART = RequestSpec("POST", "/api/v4/audit/smart", body_mode="json", unwrap=("result",))
+_CPE = RequestSpec("POST", "/api/v4/audit/cpe", body_mode="json", unwrap=("result",))
 _METADATA = RequestSpec("POST", "/api/v4/audit/metadata", body_mode="json", unwrap=("result",))
 _SUPPORTED_OS = RequestSpec(
     "GET", "/api/v3/audit/getSupportedOS/", body_mode="query", unwrap=("data", "supportedOS")
@@ -75,6 +76,7 @@ _SUPPORTED_OS = RequestSpec(
 
 _SMART_MAX_ITEMS = 500
 _SMART_MAX_LEN = 512
+_CPE23_PREFIX = "cpe:2.3:"
 # Documented upper bound for the package/library audit endpoints.
 _AUDIT_MAX_PACKAGES = 2500
 
@@ -716,6 +718,61 @@ class Audit(_base.BaseResource):
         body: dict[str, Any] = {"software": items, "catalog": catalog}
         self._set(body, "fields", fields, list)
         return self._request(_SMART, body=body, timeout=timeout)
+
+    def cpe(
+        self,
+        software: Sequence[str],
+        *,
+        fields: Sequence[str] | NotGiven = not_given,
+        timeout: float | httpx.Timeout | NotGiven = not_given,
+    ) -> list[dict[str, Any]]:
+        """Audit CPE 2.3 strings you already hold, answered in the shape of :meth:`smart`.
+
+        For CPEs saved from :meth:`smart` or ``search.construct``, or taken from an
+        inventory. There is no name-resolution step: each string is
+        matched as sent, against every source, so the result is the one
+        :meth:`software` gives for the same CPE with partial matching. Each entry is
+        ``{"input", "cpe", "purls", "confidence", "fixedVersion"?, "vulnerabilities",
+        "warnings"?}``: ``cpe`` is the input normalised to 13 components, ``purls`` is
+        always empty and ``confidence`` always ``1.0``. One entry per input, in request
+        order, including CPEs with no findings. A CPE whose version is ``*`` is answered
+        in full — every vulnerability recorded for the product — with a ``warnings``
+        entry saying so.
+
+        Note:
+            **Billing is per submitted CPE**, findings or not. A request with any
+            invalid entry is refused as a whole with ``400`` and nothing is charged.
+
+        Args:
+            software: 1..500 CPE 2.3 formatted strings (``cpe:2.3:part:vendor:product:
+                version:...``), each at most 512 characters. CPE 2.2 URIs
+                (``cpe:/...``), PURLs and CVE ids are refused by the server with a
+                message naming the endpoint to use instead.
+            fields: Fields to include on each vulnerability (a projection), the same
+                value set as :meth:`smart`. Server default projection when omitted.
+
+        Raises:
+            ValueError: ``software`` is empty, has more than 500 entries, or an entry
+                is not a CPE 2.3 string or exceeds 512 characters.
+        """
+        items = list(software)
+        if not 1 <= len(items) <= _SMART_MAX_ITEMS:
+            raise ValueError(
+                f"software must have between 1 and {_SMART_MAX_ITEMS} entries "
+                f"(got {len(items)}); billing is per submitted CPE."
+            )
+        for item in items:
+            if len(item) > _SMART_MAX_LEN:
+                raise ValueError(
+                    f"each software entry must be at most {_SMART_MAX_LEN} characters"
+                )
+            if not item.strip().lower().startswith(_CPE23_PREFIX):
+                raise ValueError(
+                    f"not a CPE 2.3 string: {item!r}; free-text software names go to audit.smart"
+                )
+        body: dict[str, Any] = {"software": items}
+        self._set(body, "fields", fields, list)
+        return self._request(_CPE, body=body, timeout=timeout)
 
     def metadata(
         self,

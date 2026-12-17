@@ -11,6 +11,17 @@ the commit log. Only the v3 series is covered in detail.
 
 ## [Unreleased]
 
+### Added
+
+- `audit.cpe()` calls the new `POST /api/v4/audit/cpe`: the companion of `audit.smart()` for
+  CPE 2.3 strings you already hold — saved from `smart` or `search.construct`, or taken from an
+  inventory. Same arguments, same per-entry shape, so one parser reads both, but there is no
+  name-resolution step: each CPE is matched as sent, `purls` is always empty and `confidence`
+  always `1.0`. One entry per CPE in request order, including CPEs with no findings; a CPE whose
+  version is `*` carries a `warnings` entry. Billed per submitted CPE. The client refuses an
+  empty batch, more than 500 entries, an entry over 512 characters or one that is not a CPE 2.3
+  string before any request is sent.
+
 ## [4.6.1] - 2026-12-11
 
 ### Security

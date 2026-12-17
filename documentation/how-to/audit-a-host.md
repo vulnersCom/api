@@ -183,6 +183,38 @@ a CPE/PURL heuristically and returns the affecting vulnerabilities:
     `smart` is a preview endpoint and is **billed per submitted string** (1–500 entries, each
     ≤ 512 characters). Keep the batch to what you need.
 
+## Audit CPEs you already hold
+
+Once you have CPEs — saved from `audit.smart` or `search.construct`, or taken from an
+inventory — `audit.cpe` audits them directly. It takes the same arguments as `smart` and
+answers in the same shape, so one parser reads both, but skips the name-resolution step: each
+CPE 2.3 string is matched as sent. `purls` is always empty and `confidence` always `1.0`.
+
+=== "Sync"
+
+    ```python
+    with Vulners() as v:
+        results = v.audit.cpe(["cpe:2.3:a:f5:nginx:1.25.3:*:*:*:*:*:*:*"])
+        for entry in results:
+            print(entry["cpe"], len(entry["vulnerabilities"]), entry.get("warnings", []))
+    ```
+
+=== "Async"
+
+    ```python
+    async with AsyncVulners() as v:
+        results = await v.audit.cpe(["cpe:2.3:a:f5:nginx:1.25.3:*:*:*:*:*:*:*"])
+    ```
+
+One entry comes back per CPE, in request order, including CPEs with no findings. A CPE whose
+version is `*` is answered with every vulnerability recorded for the product and a `warnings`
+entry saying so. Only CPE 2.3 strings are accepted: free-text names belong to `smart`, PURLs to
+`library_audit`, CVE ids to `cve_audit`.
+
+!!! warning "Billing"
+    `cpe` is **billed per submitted CPE**, findings or not. A request with any invalid entry
+    is refused whole with `400` and nothing is charged.
+
 ## Resolve free-form names to a CPE
 
 To normalise product strings without auditing them, `search.match` returns a

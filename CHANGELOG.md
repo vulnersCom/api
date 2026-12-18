@@ -11,6 +11,8 @@ the commit log. Only the v3 series is covered in detail.
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-18
+
 ### Added
 
 - `audit.cpe()` calls the new `POST /api/v4/audit/cpe`: the companion of `audit.smart()` for

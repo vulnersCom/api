@@ -306,6 +306,14 @@ class TestAudit:
             lambda: live_v4.audit.smart(["nginx 1.18.0"], fields=["metrics"]), dict, list
         )
 
+    def test_cpe(self, live_v4):
+        # Billed per submitted CPE, so keep it to one.
+        _ok_or_graceful(
+            lambda: live_v4.audit.cpe(["cpe:2.3:a:f5:nginx:1.18.0"], fields=["metrics"]),
+            dict,
+            list,
+        )
+
     def test_metadata(self, live_v4):
         from vulners import PackageMetadata
 

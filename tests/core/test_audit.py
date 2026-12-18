@@ -302,6 +302,36 @@ class TestAuditWire:
                 client.audit.smart(["a" * 513])
 
     @respx.mock
+    def test_cpe_wire_and_validation(self):
+        cpe = "cpe:2.3:a:f5:nginx:1.25.3:*:*:*:*:*:*:*"
+        route = respx.post(f"{BASE}/api/v4/audit/cpe").mock(
+            return_value=_v4([{"input": cpe, "cpe": cpe, "purls": [], "confidence": 1.0}])
+        )
+        with Vulners(KEY) as client:
+            out = client.audit.cpe([cpe], fields=["metrics"])
+            assert out[0]["confidence"] == 1.0
+            # No catalog: audit/cpe refuses the audit/software options with 400.
+            assert meteorjson.loads(route.calls.last.request.content) == {
+                "software": [cpe],
+                "fields": ["metrics"],
+            }
+            client.audit.cpe([" CPE:2.3:o:vmware:esxi:7.0"])
+            assert meteorjson.loads(route.calls.last.request.content) == {
+                "software": [" CPE:2.3:o:vmware:esxi:7.0"],
+            }
+            assert route.call_count == 2
+            with pytest.raises(ValueError, match="between 1 and 500"):
+                client.audit.cpe([])
+            with pytest.raises(ValueError, match="between 1 and 500"):
+                client.audit.cpe([cpe] * 501)
+            with pytest.raises(ValueError, match="at most 512"):
+                client.audit.cpe(["cpe:2.3:a:" + "a" * 510])
+            for wrong in ("nginx 1.25", "cpe:/a:f5:nginx:1.25.3", "CVE-2021-44228"):
+                with pytest.raises(ValueError, match=r"audit\.smart"):
+                    client.audit.cpe([cpe, wrong])
+            assert route.call_count == 2
+
+    @respx.mock
     def test_with_raw_response_exposes_status_and_parse(self):
         respx.post(f"{BASE}/api/v4/audit/software/").mock(
             return_value=_v4([{"id": "CVE-2099-7"}])
@@ -332,6 +362,24 @@ class TestAuditAsync:
         respx.post(f"{BASE}/api/v4/audit/smart").mock(return_value=_v4([]))
         async with AsyncVulners(KEY) as client:
             assert await client.audit.smart(["nginx"]) == []
+
+    @respx.mock
+    async def test_cpe_async(self):
+        route = respx.post(f"{BASE}/api/v4/audit/cpe").mock(return_value=_v4([]))
+        async with AsyncVulners(KEY) as client:
+            assert await client.audit.cpe(["cpe:2.3:a:f5:nginx:1.25.3"]) == []
+            with pytest.raises(ValueError):
+                await client.audit.cpe([])
+            with pytest.raises(ValueError):
+                await client.audit.cpe(["x"] * 501)
+            with pytest.raises(ValueError):
+                await client.audit.cpe(["cpe:2.3:" + "a" * 510])
+            with pytest.raises(ValueError):
+                await client.audit.cpe(["nginx"])
+        assert meteorjson.loads(route.calls.last.request.content) == {
+            "software": ["cpe:2.3:a:f5:nginx:1.25.3"]
+        }
+        assert route.call_count == 1
 
     @pytest.mark.skipif(os.name != "posix", reason="needs a POSIX non-regular file")
     async def test_sbom_audit_rejects_non_regular_file(self):

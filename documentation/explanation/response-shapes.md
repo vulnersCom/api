@@ -49,7 +49,7 @@ Both return a **list**, one entry per input item, each with the affecting vulner
 rest is identical. `sbom_audit` returns the same per-component shape.
 
 Request enrichment (`cvelist_metrics=True`, or `fields=["metrics", "cvelistMetrics"]` on
-`software`/`host`/`smart`/`library_audit`; `sbom_audit` also accepts `cvelist_metrics=True`) and
+`software`/`host`/`smart`/`cpe`/`library_audit`; `sbom_audit` also accepts `cvelist_metrics=True`) and
 each vulnerability gains a `metrics` rollup and a `cvelistMetrics` list:
 
 ```json
@@ -93,7 +93,9 @@ A single object keyed by `issues` (**not** wrapped in `result` — that is the v
 ```
 
 `win_audit` returns the same envelope for Windows KBs/software. `smart` returns a list like
-`software`, with each entry adding the resolved CPE/PURLs and a confidence score.
+`software`, with each entry adding the resolved CPE/PURLs and a confidence score. `cpe` returns
+the `smart` shape for CPEs you send as is: `purls` empty, `confidence` `1.0`, and a `warnings`
+list when a CPE's version is `*`.
 
 ## Archive metadata
 
